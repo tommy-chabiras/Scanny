@@ -13,6 +13,8 @@ Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `IDialogService.PickSaveFilePath` and `IDialogService.PickFolder` (via `OpenFolderDialog`).
 - Tiered danger button styles (`DangerSubtleButtonStyle`, `DangerPrimaryButtonStyle`), grouped toolbar styles (`ToolbarGroupBorderStyle`, `ToolbarGroupCaptionStyle`, `CompactToolbarButtonStyle`, `CompactToolbarToggleButtonStyle`), segmented control styles (`SegmentedTrackBorderStyle`, `SegmentedToggleButtonStyle`, `SegmentedRadioButtonStyle`), and split-button styles (`PrimarySplitLeftButtonStyle`, `PrimarySplitRightButtonStyle`).
 - Project documentation for agents and contributors: `ARCHITECTURE.md` and `CHANGELOG.md`.
+- `SliderDragBehavior` attached behavior (`Views/SliderDragBehavior.cs`) enabling click-and-hold dragging anywhere along slider tracks.
+- `ImportFilesCommand` (`ViewModels/MainViewModel.cs`) and **+ Import Files** / **Import Files...** buttons in the bottom pages panel header and empty state (`Views/MainWindow.xaml`).
 
 ### Changed
 - Rebranded app title, header brand, PDF `Creator` metadata, default export filenames, and initialization error title from **BetterScan** to **Scanny** (internal project file/namespace/AppData paths remain `BetterScan` for compatibility).
@@ -26,6 +28,9 @@ Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Enabled text wrapping for `CheckBox` templates (`Themes/Styles.xaml`) and increased the left pane `MinWidth` from `240` to `260` so `"Apply preset cleanup as metadata"` and its description wrap cleanly without clipping (`Views/MainWindow.xaml`).
 - Vertically centered the `PAGES` label, badge border, and page count text in the bottom pages pane header (`Views/MainWindow.xaml`).
 - Prevented `PagesListBox` built-in drag-selection from selecting hovered sibling pages during live thumbnail drag-to-reorder (`Views/MainWindow.xaml.cs`).
+- Suppressed unintended mouse-wheel option changes on closed `ComboBox` controls by registering a global `PreviewMouseWheel` class handler in `ScrollBubbling.RegisterGlobalHandlers()` (`Views/ScrollBubbling.cs`, `App.xaml.cs`) that forwards wheel events to the parent container when the dropdown is closed.
+- Enabled click-and-hold dragging from anywhere on Brightness/Contrast slider tracks via `SliderDragBehavior.EnableTrackDrag` (`Views/SliderDragBehavior.cs`, `Themes/Styles.xaml`).
+- Constrained `ModernComboBoxStyle` popup width to the input width (`MaxWidth="{TemplateBinding ActualWidth}"`) with disabled horizontal scrolling and ellipsis truncation on both the selection box and dropdown items (`Themes/Styles.xaml`).
 
 ### Removed
 - `NON-DESTRUCTIVE` badge from the top utility header.

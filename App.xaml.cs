@@ -12,6 +12,7 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        ScrollBubbling.RegisterGlobalHandlers();
 
         // Strict separation composition root:
         // Hardware (IScannerService) <-> ImageProcessing (IImageProcessor/IRawImageConverter) <-> Services <-> ViewModels <-> Views

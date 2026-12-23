@@ -67,7 +67,8 @@ Views (XAML + minimal code-behind)
 | `PreviewViewport.xaml` / `.cs` | Cursor-anchored zoom/pan surface keeping the image and `CropOverlay` aligned 1:1. |
 | `CropOverlay.xaml` / `.cs` | Interactive drag-to-crop overlay with zoom-invariant edge/corner handles. |
 | `PageDragAdorner.cs` | Visual adorner rendered while dragging a thumbnail to reorder pages live. |
-| `ScrollBubbling.cs` | Attached behavior so mouse-wheel scrolling passes cleanly through nested list controls. |
+| `ScrollBubbling.cs` | Attached behavior so mouse-wheel scrolling passes cleanly through nested list controls and closed `ComboBox`es. |
+| `SliderDragBehavior.cs` | Attached behavior allowing click-and-hold dragging anywhere along slider tracks. |
 | **Themes/** | |
 | `DarkTheme.xaml` | Dark neutral palette color and brush tokens. |
 | `LightTheme.xaml` | Light neutral palette color and brush tokens. |

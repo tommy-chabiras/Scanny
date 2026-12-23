@@ -676,6 +676,15 @@
 
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                             <Button Style="{StaticResource ToolbarButtonStyle}"
+                                    Command="{Binding ImportFilesCommand}"
+                                    Content="+ Import Files"
+                                    FontSize="11"
+                                    Padding="7,2"
+                                    ToolTip="Open file browser to import image files as pages"/>
+
+                            <Rectangle Width="1" Height="18" Fill="{DynamicResource BorderBrush}" Margin="10,0"/>
+
+                            <Button Style="{StaticResource ToolbarButtonStyle}"
                                     Command="{Binding MovePageLeftCommand}"
                                     Content="◀ Move Left"
                                     FontSize="11"
@@ -715,12 +724,22 @@
 
                 <!-- Horizontal Thumbnail List -->
                 <Grid Grid.Row="1">
-                    <TextBlock Text="Scanned pages appear here. Drag &amp; drop PNG/JPG/TIFF files anytime to add pages."
-                               FontSize="12"
-                               Foreground="{DynamicResource TextMutedBrush}"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               Visibility="{Binding PageCount, Converter={StaticResource ZeroToVis}}"/>
+                    <StackPanel HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Visibility="{Binding PageCount, Converter={StaticResource ZeroToVis}}">
+                        <TextBlock Text="Scanned pages appear here. Drag &amp; drop PNG/JPG/TIFF files anytime to add pages."
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,0,0,10"/>
+                        <Button Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding ImportFilesCommand}"
+                                Content="Import Files..."
+                                Padding="12,5"
+                                FontSize="11.5"
+                                HorizontalAlignment="Center"
+                                ToolTip="Open file browser to import image files as pages"/>
+                    </StackPanel>
 
                     <ListBox x:Name="PagesListBox"
                              ItemsSource="{Binding Pages}"

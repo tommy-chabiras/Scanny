@@ -26,6 +26,38 @@ public static class ScrollBubbling
     public static void SetBubbleMouseWheel(DependencyObject obj, bool value) =>
         obj.SetValue(BubbleMouseWheelProperty, value);
 
+    public static void RegisterGlobalHandlers()
+    {
+        EventManager.RegisterClassHandler(
+            typeof(ComboBox),
+            UIElement.PreviewMouseWheelEvent,
+            new MouseWheelEventHandler(OnComboBoxPreviewMouseWheel));
+    }
+
+    private static void OnComboBoxPreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (e.Handled || e.Delta == 0 || sender is not ComboBox comboBox || comboBox.IsDropDownOpen)
+        {
+            return;
+        }
+
+        e.Handled = true;
+
+        var parent = FindParentUIElement(comboBox);
+        if (parent is null)
+        {
+            return;
+        }
+
+        var args = new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
+        {
+            RoutedEvent = UIElement.MouseWheelEvent,
+            Source = sender
+        };
+
+        parent.RaiseEvent(args);
+    }
+
     private static void OnBubbleMouseWheelChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is not UIElement element)

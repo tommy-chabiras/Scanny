@@ -125,6 +125,7 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanExportAny))]
     [NotifyCanExecuteChangedFor(nameof(ScanCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ImportFilesCommand))]
     [NotifyCanExecuteChangedFor(nameof(AddSamplePageCommand))]
     [NotifyCanExecuteChangedFor(nameof(ExportPdfCommand))]
     [NotifyCanExecuteChangedFor(nameof(ExportAllAsTiffCommand))]
@@ -495,6 +496,14 @@ public sealed partial class MainViewModel : ObservableObject
         await ExecuteScanOperationAsync(progress =>
             _scannerService.ScanAsync(settings, _sessionStorage.SessionDirectory, progress),
             settings);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRunScanOrImport))]
+    private async Task ImportFilesAsync()
+    {
+        var files = _dialogService.PickImages(allowMultiple: true);
+        if (files.Count == 0) return;
+        await ImportDroppedFilesAsync(files);
     }
 
     public async Task ImportDroppedFilesAsync(IReadOnlyList<string> filePaths)

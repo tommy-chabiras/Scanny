@@ -3,9 +3,16 @@
 ## Open Bugs / Issues
 - *(None currently logged. Add new bugs or regressions here as `- [ ] Description`.)*
 
+
+## Changes
+- *(Add changes here as `- [ ] Description`.)*
+- [ ] Changing left pane presets should have a drop down,
+- [ ] right clicking on the pages in the bottom pane and have actions as well.
+- [ ] add image to the scanner dropdown for each
+
+
 ## Planned Features
 - *(Add upcoming features or enhancements here as `- [ ] Description`.)*
-- [ ] option to import files at the bottom panel to open file browser to add pages instead as well.
 
 ## Completed
 
@@ -29,6 +36,9 @@
 - [x] Left pane "Apply preset cleanup as metadata" checkbox text cut off; raised min width and enabled text wrapping for checkbox and description.
 - [x] Bottom pages pane page count badge not vertically centered or aligned with `PAGES` text.
 - [x] Dragging pages to reorder no longer selects other pages as the cursor passes over them.
+- [x] Scrolling over closed dropdowns no longer changes the selected option; wheel events forward to the parent scroll container.
+- [x] Brightness and contrast sliders support click-and-hold dragging directly from the track, not just the thumb circle.
+- [x] Scanner dropdown popup width and text now stay constrained to the input width with ellipsis truncation at minimum pane width.
 
 ### Features
 - [x] Left and bottom panels should be resizable with minimum height/width.
@@ -38,3 +48,4 @@
 - [x] Way to delete non-default (custom) presets.
 - [x] App-wide undo and redo using standard hotkeys (`Ctrl+Z`, `Ctrl+Y` / `Ctrl+Shift+Z`).
 - [x] Live drag-and-drop page reordering with visual preview following cursor while siblings adjust.
+- [x] Option to import files from the bottom pages panel via file browser (header button and empty-state button).
