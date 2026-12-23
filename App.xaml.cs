@@ -1,0 +1,41 @@
+using System.Windows;
+using BetterScan.Hardware;
+using BetterScan.ImageProcessing;
+using BetterScan.Services;
+using BetterScan.ViewModels;
+using BetterScan.Views;
+
+namespace BetterScan;
+
+public partial class App : Application
+{
+    protected override async void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        // Strict separation composition root:
+        // Hardware (IScannerService) <-> ImageProcessing (IImageProcessor/IRawImageConverter) <-> Services <-> ViewModels <-> Views
+        var dialogService = new DialogService();
+        var themeService = new ThemeService();
+        var imageProcessor = new ImageProcessor();
+        var scannerService = new MockScannerService(imageProcessor, dialogService.PickImages);
+        var pdfExportService = new PdfExportService(imageProcessor);
+        var presetService = new PresetService();
+        var sessionStorage = new SessionStorage();
+
+        var viewModel = new MainViewModel(
+            scannerService,
+            imageProcessor,
+            pdfExportService,
+            presetService,
+            sessionStorage,
+            dialogService,
+            themeService);
+
+        var mainWindow = new MainWindow(viewModel);
+        MainWindow = mainWindow;
+        mainWindow.Show();
+
+        await viewModel.InitializeAsync();
+    }
+}

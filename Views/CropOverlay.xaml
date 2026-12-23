@@ -1,0 +1,50 @@
+<UserControl x:Class="BetterScan.Views.CropOverlay"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent"
+             ClipToBounds="True">
+    <Canvas x:Name="RootCanvas" Background="Transparent">
+        <!-- Dimmed outside masks -->
+        <Rectangle x:Name="MaskTop" Fill="#90000000" IsHitTestVisible="False"/>
+        <Rectangle x:Name="MaskBottom" Fill="#90000000" IsHitTestVisible="False"/>
+        <Rectangle x:Name="MaskLeft" Fill="#90000000" IsHitTestVisible="False"/>
+        <Rectangle x:Name="MaskRight" Fill="#90000000" IsHitTestVisible="False"/>
+
+        <!-- Draggable crop box -->
+        <Border x:Name="CropFrame"
+                BorderBrush="#3B82F6"
+                BorderThickness="2"
+                Background="#01000000"
+                Cursor="SizeAll"
+                MouseLeftButtonDown="OnCropFrameMouseDown">
+            <Grid IsHitTestVisible="False">
+                <!-- Rule-of-thirds grid -->
+                <Grid.RowDefinitions>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition/>
+                    <ColumnDefinition/>
+                    <ColumnDefinition/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Row="0" Grid.ColumnSpan="3" BorderBrush="#55FFFFFF" BorderThickness="0,0,0,0.75"/>
+                <Border Grid.Row="1" Grid.ColumnSpan="3" BorderBrush="#55FFFFFF" BorderThickness="0,0,0,0.75"/>
+                <Border Grid.RowSpan="3" Grid.Column="0" BorderBrush="#55FFFFFF" BorderThickness="0,0,0.75,0"/>
+                <Border Grid.RowSpan="3" Grid.Column="1" BorderBrush="#55FFFFFF" BorderThickness="0,0,0.75,0"/>
+            </Grid>
+        </Border>
+
+        <!-- Corner & edge resize handles -->
+        <Rectangle x:Name="HandleTL" Width="12" Height="12" Fill="#FFFFFF" Stroke="#3B82F6" StrokeThickness="2" Cursor="SizeNWSE" Tag="TL" MouseLeftButtonDown="OnHandleMouseDown"/>
+        <Rectangle x:Name="HandleTR" Width="12" Height="12" Fill="#FFFFFF" Stroke="#3B82F6" StrokeThickness="2" Cursor="SizeNESW" Tag="TR" MouseLeftButtonDown="OnHandleMouseDown"/>
+        <Rectangle x:Name="HandleBL" Width="12" Height="12" Fill="#FFFFFF" Stroke="#3B82F6" StrokeThickness="2" Cursor="SizeNESW" Tag="BL" MouseLeftButtonDown="OnHandleMouseDown"/>
+        <Rectangle x:Name="HandleBR" Width="12" Height="12" Fill="#FFFFFF" Stroke="#3B82F6" StrokeThickness="2" Cursor="SizeNWSE" Tag="BR" MouseLeftButtonDown="OnHandleMouseDown"/>
+
+        <Rectangle x:Name="HandleT" Width="24" Height="6" RadiusX="3" RadiusY="3" Fill="#FFFFFF" Stroke="#3B82F6" StrokeThickness="1.5" Cursor="SizeNS" Tag="T" MouseLeftButtonDown="OnHandleMouseDown"/>
+        <Rectangle x:Name="HandleB" Width="24" Height="6" RadiusX="3" RadiusY="3" Fill="#FFFFFF" Stroke="#3B82F6" StrokeThickness="1.5" Cursor="SizeNS" Tag="B" MouseLeftButtonDown="OnHandleMouseDown"/>
+        <Rectangle x:Name="HandleL" Width="6" Height="24" RadiusX="3" RadiusY="3" Fill="#FFFFFF" Stroke="#3B82F6" StrokeThickness="1.5" Cursor="SizeWE" Tag="L" MouseLeftButtonDown="OnHandleMouseDown"/>
+        <Rectangle x:Name="HandleR" Width="6" Height="24" RadiusX="3" RadiusY="3" Fill="#FFFFFF" Stroke="#3B82F6" StrokeThickness="1.5" Cursor="SizeWE" Tag="R" MouseLeftButtonDown="OnHandleMouseDown"/>
+    </Canvas>
+</UserControl>

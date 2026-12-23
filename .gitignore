@@ -1,0 +1,28 @@
+## .NET / WPF Build Outputs
+bin/
+obj/
+*.user
+*.suo
+*.cache
+*.log
+*.tmp
+
+## Visual Studio / Rider / VS Code
+.vs/
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.csproj.user
+
+## Local Session & Export Artifacts
+*.pdf
+CurrentSession/
+
+## OS Files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
