@@ -47,8 +47,10 @@ public sealed partial class PageItemViewModel : ObservableObject
         IsCropped = !Model.Adjustments.Crop.IsFull;
         HasAdjustments = !Model.Adjustments.IsDefault;
 
-        var parts = new List<string>(3);
+        var parts = new List<string>(5);
         if (RotationDegrees != 0) parts.Add($"{RotationDegrees}°");
+        if (Model.Adjustments.FlipHorizontal) parts.Add("Flip H");
+        if (Model.Adjustments.FlipVertical) parts.Add("Flip V");
         if (IsCropped) parts.Add("Crop");
         if (Model.Adjustments.Cleanup != CleanupFilter.None)
         {

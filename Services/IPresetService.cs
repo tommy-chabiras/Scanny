@@ -6,4 +6,5 @@ public interface IPresetService
 {
     IReadOnlyList<ScanPreset> GetPresets();
     void SaveCustomPreset(ScanPreset preset);
+    bool DeleteCustomPreset(string presetId);
 }

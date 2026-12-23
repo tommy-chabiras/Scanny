@@ -32,7 +32,25 @@ public sealed class PresetService : IPresetService
     public void SaveCustomPreset(ScanPreset preset)
     {
         _presets.Add(preset);
-        var customs = _presets.Where(p => p.Id.StartsWith("custom-", StringComparison.Ordinal)).ToList();
+        PersistCustomPresets();
+    }
+
+    public bool DeleteCustomPreset(string presetId)
+    {
+        var preset = _presets.FirstOrDefault(p => string.Equals(p.Id, presetId, StringComparison.Ordinal));
+        if (preset is null || !preset.IsCustom)
+        {
+            return false;
+        }
+
+        _presets.Remove(preset);
+        PersistCustomPresets();
+        return true;
+    }
+
+    private void PersistCustomPresets()
+    {
+        var customs = _presets.Where(p => p.IsCustom).ToList();
         Directory.CreateDirectory(Path.GetDirectoryName(_customPresetsPath)!);
         File.WriteAllText(_customPresetsPath, JsonSerializer.Serialize(customs, JsonOptions));
     }

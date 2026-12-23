@@ -36,6 +36,7 @@ public partial class App : Application
 
         var mainWindow = new MainWindow(viewModel);
         MainWindow = mainWindow;
+        themeService.ApplyWindowTheme(mainWindow);
         mainWindow.Show();
 
         await viewModel.InitializeAsync();

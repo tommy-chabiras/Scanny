@@ -100,6 +100,18 @@ public sealed class ImageProcessor : IImageProcessor, IRawImageConverter
             source = rotated;
         }
 
+        // 1b. Apply lossless horizontal/vertical flip
+        if (adjustments.FlipHorizontal || adjustments.FlipVertical)
+        {
+            var flipped = new TransformedBitmap(
+                source,
+                new ScaleTransform(
+                    adjustments.FlipHorizontal ? -1.0 : 1.0,
+                    adjustments.FlipVertical ? -1.0 : 1.0));
+            flipped.Freeze();
+            source = flipped;
+        }
+
         // 2. Apply normalized non-destructive crop
         var crop = adjustments.Crop.Clamp();
         if (!crop.IsFull)
