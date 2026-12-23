@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using BetterScan.ViewModels;
@@ -9,11 +10,17 @@ namespace BetterScan.Views;
 
 public partial class MainWindow : Window
 {
-    private const string PageDragFormat = "BetterScan.PageItem";
-
     private readonly MainViewModel _viewModel;
     private Point? _pageDragStartPoint;
     private PageItemViewModel? _dragSourcePage;
+    private int _dragOriginalIndex = -1;
+    private int _dragCurrentIndex = -1;
+    private Point _dragPointerOffset;
+    private bool _isDraggingPage;
+    private PageDragAdorner? _dragAdorner;
+    private ListBoxItem? _draggedContainer;
+    private ScrollViewer? _pagesScrollViewer;
+    private double _dragAdornerHeight;
 
     public MainWindow(MainViewModel viewModel)
     {
@@ -24,6 +31,14 @@ public partial class MainWindow : Window
 
     private void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        // Escape cancels live page drag first
+        if (e.Key == Key.Escape && _isDraggingPage)
+        {
+            CancelLivePageDrag();
+            e.Handled = true;
+            return;
+        }
+
         // Ctrl+S -> Export Multi-Page PDF
         if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control)
         {
@@ -35,6 +50,32 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Skip Undo/Redo shortcuts when focused inside a text input
+        var focused = Keyboard.FocusedElement;
+        if (focused is not (TextBoxBase or PasswordBox))
+        {
+            if (e.Key == Key.Z && Keyboard.Modifiers == ModifierKeys.Control)
+            {
+                if (_viewModel.UndoCommand.CanExecute(null))
+                {
+                    _viewModel.UndoCommand.Execute(null);
+                }
+                e.Handled = true;
+                return;
+            }
+
+            if ((e.Key == Key.Y && Keyboard.Modifiers == ModifierKeys.Control) ||
+                (e.Key == Key.Z && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)))
+            {
+                if (_viewModel.RedoCommand.CanExecute(null))
+                {
+                    _viewModel.RedoCommand.Execute(null);
+                }
+                e.Handled = true;
+                return;
+            }
+        }
+
         // Escape cancels crop mode
         if (e.Key == Key.Escape && _viewModel.IsCropMode)
         {
@@ -44,7 +85,6 @@ public partial class MainWindow : Window
         }
 
         // Skip single-key shortcuts if user is typing in an input control or navigating a dropdown/slider
-        var focused = Keyboard.FocusedElement;
         if (focused is TextBoxBase or PasswordBox or ComboBox or ComboBoxItem)
         {
             return;
@@ -128,6 +168,10 @@ public partial class MainWindow : Window
         {
             _pageDragStartPoint = e.GetPosition(PagesListBox);
             _dragSourcePage = page;
+            _dragOriginalIndex = _viewModel.Pages.IndexOf(page);
+            _dragCurrentIndex = _dragOriginalIndex;
+            _dragPointerOffset = e.GetPosition(item);
+            _draggedContainer = item;
         }
         else
         {
@@ -143,64 +187,232 @@ public partial class MainWindow : Window
         }
 
         var currentPos = e.GetPosition(PagesListBox);
-        var diff = currentPos - _pageDragStartPoint.Value;
 
-        if (Math.Abs(diff.X) < SystemParameters.MinimumHorizontalDragDistance &&
-            Math.Abs(diff.Y) < SystemParameters.MinimumVerticalDragDistance)
+        if (!_isDraggingPage)
+        {
+            var diff = currentPos - _pageDragStartPoint.Value;
+            if (Math.Abs(diff.X) < SystemParameters.MinimumHorizontalDragDistance &&
+                Math.Abs(diff.Y) < SystemParameters.MinimumVerticalDragDistance)
+            {
+                return;
+            }
+
+            StartLivePageDrag();
+        }
+
+        if (!_isDraggingPage)
         {
             return;
         }
 
-        var pageToDrag = _dragSourcePage;
-        ResetPageDragState();
+        UpdateLivePageDrag(currentPos);
+        e.Handled = true;
+    }
 
-        var data = new DataObject(PageDragFormat, pageToDrag);
-        DragDrop.DoDragDrop(PagesListBox, data, DragDropEffects.Move);
+    private void StartLivePageDrag()
+    {
+        if (_dragSourcePage is null || _draggedContainer is null || _dragOriginalIndex < 0)
+        {
+            ResetPageDragState();
+            return;
+        }
+
+        var adornerLayer = AdornerLayer.GetAdornerLayer(PagesListBox);
+        if (adornerLayer is null)
+        {
+            ResetPageDragState();
+            return;
+        }
+
+        _isDraggingPage = true;
+        _pagesScrollViewer ??= FindVisualChild<ScrollViewer>(PagesListBox);
+
+        var width = Math.Max(40, _draggedContainer.ActualWidth);
+        _dragAdornerHeight = Math.Max(40, _draggedContainer.ActualHeight);
+
+        _dragAdorner = new PageDragAdorner(PagesListBox, _draggedContainer, width, _dragAdornerHeight);
+        adornerLayer.Add(_dragAdorner);
+
+        _draggedContainer.Opacity = 0.25;
+        PagesListBox.CaptureMouse();
+    }
+
+    private void UpdateLivePageDrag(Point posInListBox)
+    {
+        if (_dragSourcePage is null || _dragAdorner is null)
+        {
+            return;
+        }
+
+        var left = posInListBox.X - _dragPointerOffset.X;
+        var maxTop = Math.Max(0, PagesListBox.ActualHeight - _dragAdornerHeight + 6);
+        var top = Math.Clamp(posInListBox.Y - _dragPointerOffset.Y, -6, maxTop);
+        _dragAdorner.UpdatePosition(left, top);
+
+        // Auto-scroll near the left/right edges
+        if (_pagesScrollViewer is not null)
+        {
+            const double edgeThreshold = 36;
+            const double scrollStep = 14;
+            if (posInListBox.X < edgeThreshold)
+            {
+                _pagesScrollViewer.ScrollToHorizontalOffset(Math.Max(0, _pagesScrollViewer.HorizontalOffset - scrollStep));
+            }
+            else if (posInListBox.X > PagesListBox.ActualWidth - edgeThreshold)
+            {
+                _pagesScrollViewer.ScrollToHorizontalOffset(
+                    Math.Min(_pagesScrollViewer.ScrollableWidth, _pagesScrollViewer.HorizontalOffset + scrollStep));
+            }
+        }
+
+        // Compute target index from sibling ListBoxItem horizontal midpoints
+        var targetIndex = ComputeDropTargetIndex(posInListBox.X);
+        if (targetIndex != _dragCurrentIndex)
+        {
+            if (_draggedContainer is not null)
+            {
+                _draggedContainer.Opacity = 1.0;
+            }
+
+            _viewModel.MovePageLive(_dragSourcePage, targetIndex);
+            _dragCurrentIndex = _viewModel.Pages.IndexOf(_dragSourcePage);
+
+            PagesListBox.UpdateLayout();
+            _draggedContainer = PagesListBox.ItemContainerGenerator.ContainerFromIndex(_dragCurrentIndex) as ListBoxItem;
+            if (_draggedContainer is not null)
+            {
+                _draggedContainer.Opacity = 0.25;
+            }
+        }
+    }
+
+    private int ComputeDropTargetIndex(double cursorX)
+    {
+        var count = _viewModel.Pages.Count;
+        if (count <= 1) return 0;
+
+        var target = 0;
+        for (var i = 0; i < count; i++)
+        {
+            var page = _viewModel.Pages[i];
+            if (ReferenceEquals(page, _dragSourcePage))
+            {
+                continue;
+            }
+
+            if (PagesListBox.ItemContainerGenerator.ContainerFromIndex(i) is not ListBoxItem item)
+            {
+                continue;
+            }
+
+            var itemTopLeft = item.TranslatePoint(new Point(0, 0), PagesListBox);
+            var midX = itemTopLeft.X + (item.ActualWidth / 2.0);
+            if (cursorX > midX)
+            {
+                target++;
+            }
+        }
+
+        return Math.Clamp(target, 0, count - 1);
     }
 
     private void OnPagesListPreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
-        ResetPageDragState();
-    }
-
-    private void OnPagesListPreviewDragOver(object sender, DragEventArgs e)
-    {
-        if (e.Data.GetDataPresent(PageDragFormat))
+        if (_isDraggingPage)
         {
-            e.Effects = DragDropEffects.Move;
+            CompleteLivePageDrag();
             e.Handled = true;
         }
-        else if (e.Data.GetDataPresent(DataFormats.FileDrop))
+        else
         {
-            e.Effects = DragDropEffects.Copy;
+            ResetPageDragState();
         }
     }
 
-    private void OnPagesListDrop(object sender, DragEventArgs e)
+    private void OnPagesListLostMouseCapture(object sender, MouseEventArgs e)
     {
-        if (!e.Data.GetDataPresent(PageDragFormat))
+        if (_isDraggingPage)
         {
-            // Allow external DataFormats.FileDrop to bubble to OnWindowDrop
-            return;
+            CompleteLivePageDrag();
+        }
+    }
+
+    private void CompleteLivePageDrag()
+    {
+        var origIndex = _dragOriginalIndex;
+        var finalIndex = _dragCurrentIndex;
+        TeardownDragAdorner();
+        ResetPageDragState();
+
+        if (origIndex != finalIndex && origIndex >= 0 && finalIndex >= 0)
+        {
+            _viewModel.CommitPageMove(origIndex, finalIndex);
+        }
+    }
+
+    private void CancelLivePageDrag()
+    {
+        var page = _dragSourcePage;
+        var origIndex = _dragOriginalIndex;
+        TeardownDragAdorner();
+        ResetPageDragState();
+
+        if (page is not null && origIndex >= 0)
+        {
+            _viewModel.MovePageLive(page, origIndex);
+        }
+    }
+
+    private void TeardownDragAdorner()
+    {
+        _isDraggingPage = false;
+
+        if (PagesListBox.IsMouseCaptured)
+        {
+            PagesListBox.ReleaseMouseCapture();
         }
 
-        if (e.Data.GetData(PageDragFormat) is PageItemViewModel sourcePage &&
-            e.OriginalSource is DependencyObject targetObj)
+        if (_dragAdorner is not null)
         {
-            var targetItem = FindAncestor<ListBoxItem>(targetObj);
-            if (targetItem?.DataContext is PageItemViewModel targetPage)
-            {
-                _viewModel.MovePage(sourcePage, targetPage);
-            }
+            AdornerLayer.GetAdornerLayer(PagesListBox)?.Remove(_dragAdorner);
+            _dragAdorner = null;
         }
 
-        e.Handled = true;
+        if (_draggedContainer is not null)
+        {
+            _draggedContainer.Opacity = 1.0;
+            _draggedContainer = null;
+        }
     }
 
     private void ResetPageDragState()
     {
         _pageDragStartPoint = null;
         _dragSourcePage = null;
+        _dragOriginalIndex = -1;
+        _dragCurrentIndex = -1;
+        _draggedContainer = null;
+        _isDraggingPage = false;
+    }
+
+    private static T? FindVisualChild<T>(DependencyObject? parent) where T : DependencyObject
+    {
+        if (parent is null) return null;
+        var count = VisualTreeHelper.GetChildrenCount(parent);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T match)
+            {
+                return match;
+            }
+            var result = FindVisualChild<T>(child);
+            if (result is not null)
+            {
+                return result;
+            }
+        }
+        return null;
     }
 
     private static T? FindAncestor<T>(DependencyObject? current) where T : DependencyObject

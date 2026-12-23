@@ -335,6 +335,20 @@
                         BorderThickness="0,0,0,1"
                         Padding="12,8">
                     <WrapPanel VerticalAlignment="Center">
+                        <!-- Undo / Redo -->
+                        <Button Style="{StaticResource ToolbarButtonStyle}"
+                                Command="{Binding UndoCommand}"
+                                Content="↶ Undo"
+                                ToolTip="{Binding UndoTooltip}"
+                                Margin="0,0,2,0"/>
+                        <Button Style="{StaticResource ToolbarButtonStyle}"
+                                Command="{Binding RedoCommand}"
+                                Content="↷ Redo"
+                                ToolTip="{Binding RedoTooltip}"
+                                Margin="0,0,8,0"/>
+
+                        <Rectangle Width="1" Height="20" Fill="{DynamicResource BorderBrush}" Margin="0,0,8,0"/>
+
                         <!-- Rotate & Flip Controls -->
                         <Button Style="{StaticResource ToolbarButtonStyle}"
                                 Command="{Binding RotateLeftCommand}"
@@ -650,12 +664,10 @@
                              Background="Transparent"
                              BorderThickness="0"
                              Padding="14,10"
-                             AllowDrop="True"
                              PreviewMouseLeftButtonDown="OnPagesListPreviewMouseLeftButtonDown"
                              PreviewMouseMove="OnPagesListPreviewMouseMove"
                              PreviewMouseLeftButtonUp="OnPagesListPreviewMouseLeftButtonUp"
-                             PreviewDragOver="OnPagesListPreviewDragOver"
-                             Drop="OnPagesListDrop"
+                             LostMouseCapture="OnPagesListLostMouseCapture"
                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
                              ScrollViewer.VerticalScrollBarVisibility="Disabled"
                              Visibility="{Binding PageCount, Converter={StaticResource NonZeroToVis}}">
@@ -672,11 +684,32 @@
                                         <RowDefinition Height="Auto"/>
                                     </Grid.RowDefinitions>
 
-                                    <Border Grid.Row="0" Background="#FFFFFF" CornerRadius="3" ClipToBounds="True">
+                                    <Border Grid.Row="0"
+                                            Background="{DynamicResource ThumbnailWellBackgroundBrush}"
+                                            BorderBrush="{DynamicResource BorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="4"
+                                            ClipToBounds="True">
                                         <Grid>
-                                            <Image Source="{Binding Thumbnail}"
-                                                   Stretch="Uniform"
-                                                   RenderOptions.BitmapScalingMode="HighQuality"/>
+                                            <!-- Centered paper sheet with subtle shadow -->
+                                            <Border Margin="5"
+                                                    Background="#FFFFFF"
+                                                    BorderBrush="{DynamicResource ThumbnailPageBorderBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="2"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Center">
+                                                <Border.Effect>
+                                                    <DropShadowEffect BlurRadius="6"
+                                                                      ShadowDepth="1"
+                                                                      Direction="270"
+                                                                      Color="#000000"
+                                                                      Opacity="0.28"/>
+                                                </Border.Effect>
+                                                <Image Source="{Binding Thumbnail}"
+                                                       Stretch="Uniform"
+                                                       RenderOptions.BitmapScalingMode="HighQuality"/>
+                                            </Border>
 
                                             <!-- Page number pill (top-left) -->
                                             <Border HorizontalAlignment="Left" VerticalAlignment="Top"
@@ -799,7 +832,7 @@
                              VerticalAlignment="Center"/>
 
                 <TextBlock Grid.Column="2"
-                           Text="R: Rotate  ·  Del: Remove  ·  Ctrl+S: Export PDF"
+                           Text="Ctrl+Z/Y: Undo/Redo  ·  R: Rotate  ·  Del: Remove  ·  Ctrl+S: Export PDF"
                            FontSize="10.5"
                            Foreground="{DynamicResource TextMutedBrush}"
                            VerticalAlignment="Center"

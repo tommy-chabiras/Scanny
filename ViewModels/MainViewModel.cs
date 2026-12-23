@@ -21,6 +21,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly ISessionStorage _sessionStorage;
     private readonly IDialogService _dialogService;
     private readonly IThemeService _themeService;
+    private readonly IUndoRedoService _undoRedoService;
     private readonly DispatcherTimer _renderDebounceTimer;
 
     private bool _suppressAdjustmentUpdates;
@@ -144,6 +145,14 @@ public sealed partial class MainViewModel : ObservableObject
         _ => $"Export PDF ({Pages.Count} pages)"
     };
 
+    public string UndoTooltip => _undoRedoService.CanUndo
+        ? $"Undo {_undoRedoService.UndoDescription} (Ctrl+Z)"
+        : "Nothing to undo (Ctrl+Z)";
+
+    public string RedoTooltip => _undoRedoService.CanRedo
+        ? $"Redo {_undoRedoService.RedoDescription} (Ctrl+Y)"
+        : "Nothing to redo (Ctrl+Y)";
+
     public MainViewModel(
         IScannerService scannerService,
         IImageProcessor imageProcessor,
@@ -151,7 +160,8 @@ public sealed partial class MainViewModel : ObservableObject
         IPresetService presetService,
         ISessionStorage sessionStorage,
         IDialogService dialogService,
-        IThemeService themeService)
+        IThemeService themeService,
+        IUndoRedoService undoRedoService)
     {
         _scannerService = scannerService ?? throw new ArgumentNullException(nameof(scannerService));
         _imageProcessor = imageProcessor ?? throw new ArgumentNullException(nameof(imageProcessor));
@@ -160,6 +170,15 @@ public sealed partial class MainViewModel : ObservableObject
         _sessionStorage = sessionStorage ?? throw new ArgumentNullException(nameof(sessionStorage));
         _dialogService = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
         _themeService = themeService ?? throw new ArgumentNullException(nameof(themeService));
+        _undoRedoService = undoRedoService ?? throw new ArgumentNullException(nameof(undoRedoService));
+
+        _undoRedoService.StateChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(UndoTooltip));
+            OnPropertyChanged(nameof(RedoTooltip));
+            UndoCommand.NotifyCanExecuteChanged();
+            RedoCommand.NotifyCanExecuteChanged();
+        };
 
         _renderDebounceTimer = new DispatcherTimer
         {
@@ -168,7 +187,7 @@ public sealed partial class MainViewModel : ObservableObject
         _renderDebounceTimer.Tick += (_, _) =>
         {
             _renderDebounceTimer.Stop();
-            CommitAndRenderSelectedPage();
+            CommitAndRenderSelectedPage(coalesceKey: SelectedPage is not null ? $"tone-{SelectedPage.Model.Id}" : null);
         };
 
         Pages.CollectionChanged += (_, _) =>
@@ -332,7 +351,7 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnSelectedCleanupChanged(CleanupFilter value)
     {
         if (_suppressAdjustmentUpdates || SelectedPage is null) return;
-        CommitAndRenderSelectedPage();
+        CommitAndRenderSelectedPage(coalesceKey: null);
     }
 
     partial void OnBrightnessChanged(double value)
@@ -418,6 +437,28 @@ public sealed partial class MainViewModel : ObservableObject
     private bool CanExport() => !IsBusy && Pages.Count > 0;
     private bool CanMoveLeft() => SelectedPage is not null && Pages.IndexOf(SelectedPage) > 0;
     private bool CanMoveRight() => SelectedPage is not null && Pages.IndexOf(SelectedPage) < Pages.Count - 1;
+    private bool CanUndo() => _undoRedoService.CanUndo;
+    private bool CanRedo() => _undoRedoService.CanRedo;
+
+    [RelayCommand(CanExecute = nameof(CanUndo))]
+    private void Undo()
+    {
+        var desc = _undoRedoService.Undo();
+        if (desc is not null)
+        {
+            StatusMessage = $"Undid: {desc}";
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRedo))]
+    private void Redo()
+    {
+        var desc = _undoRedoService.Redo();
+        if (desc is not null)
+        {
+            StatusMessage = $"Redid: {desc}";
+        }
+    }
 
     [RelayCommand(CanExecute = nameof(CanRunScanOrImport))]
     private async Task ScanAsync()
@@ -470,7 +511,8 @@ public sealed partial class MainViewModel : ObservableObject
                 return;
             }
 
-            PageItemViewModel? lastAdded = null;
+            var addedVms = new List<PageItemViewModel>(results.Count);
+            var previousSelected = SelectedPage;
             foreach (var result in results)
             {
                 var initialAdj = BuildInitialAdjustments(settings);
@@ -486,13 +528,40 @@ public sealed partial class MainViewModel : ObservableObject
 
                 var vm = new PageItemViewModel(page, Pages.Count + 1);
                 Pages.Add(vm);
-                lastAdded = vm;
+                addedVms.Add(vm);
                 _ = RenderThumbnailAsync(vm);
             }
 
-            if (lastAdded is not null)
+            if (addedVms.Count > 0)
             {
-                SelectedPage = lastAdded;
+                SelectedPage = addedVms[^1];
+                var addedCopy = addedVms.ToList();
+                var desc = addedCopy.Count == 1 ? $"Add '{addedCopy[0].DisplayName}'" : $"Add {addedCopy.Count} pages";
+                _undoRedoService.Push(new UndoAction(
+                    desc,
+                    () =>
+                    {
+                        foreach (var vm in addedCopy)
+                        {
+                            Pages.Remove(vm);
+                        }
+                        SelectedPage = previousSelected is not null && Pages.Contains(previousSelected)
+                            ? previousSelected
+                            : Pages.LastOrDefault();
+                    },
+                    () =>
+                    {
+                        foreach (var vm in addedCopy)
+                        {
+                            if (!Pages.Contains(vm))
+                            {
+                                Pages.Add(vm);
+                                _sessionStorage.SaveMetadata(vm.Model);
+                                _ = RenderThumbnailAsync(vm);
+                            }
+                        }
+                        SelectedPage = addedCopy[^1];
+                    }));
             }
 
             StatusMessage = results.Count == 1
@@ -535,10 +604,32 @@ public sealed partial class MainViewModel : ObservableObject
                 DateTimeOffset.UtcNow,
                 BuildInitialAdjustments(settings));
 
+            var previousSelected = SelectedPage;
             var vm = new PageItemViewModel(page, Pages.Count + 1);
+            var insertIndex = Pages.Count;
             Pages.Add(vm);
             SelectedPage = vm;
             _ = RenderThumbnailAsync(vm);
+            _undoRedoService.Push(new UndoAction(
+                $"Add '{vm.DisplayName}'",
+                () =>
+                {
+                    Pages.Remove(vm);
+                    SelectedPage = previousSelected is not null && Pages.Contains(previousSelected)
+                        ? previousSelected
+                        : Pages.LastOrDefault();
+                },
+                () =>
+                {
+                    if (!Pages.Contains(vm))
+                    {
+                        var targetIdx = Math.Clamp(insertIndex, 0, Pages.Count);
+                        Pages.Insert(targetIdx, vm);
+                        _sessionStorage.SaveMetadata(vm.Model);
+                        _ = RenderThumbnailAsync(vm);
+                    }
+                    SelectedPage = vm;
+                }));
             StatusMessage = $"Added Sample Page {idx} (original PNG preserved on disk).";
         }
         catch (Exception ex)
@@ -579,6 +670,7 @@ public sealed partial class MainViewModel : ObservableObject
     private void RotatePage(PageItemViewModel? page, int deltaDegrees)
     {
         if (page is null) return;
+        var before = page.Model.Adjustments.Clone();
         var current = page.Model.Adjustments.RotationDegrees;
         var next = PageAdjustments.NormalizeRotation(current + deltaDegrees);
         page.Model.Adjustments.RotationDegrees = next;
@@ -590,13 +682,16 @@ public sealed partial class MainViewModel : ObservableObject
             PendingCrop = CropRect.Full;
         }
 
+        var after = page.Model.Adjustments.Clone();
         PersistAndRefresh(page);
+        PushAdjustmentUndo(page, deltaDegrees > 0 ? "Rotate right" : "Rotate left", before, after);
         StatusMessage = $"Rotated page {page.PageNumber} to {next}° (non-destructive).";
     }
 
     private void ToggleFlipPage(PageItemViewModel? page, bool horizontal)
     {
         if (page is null) return;
+        var before = page.Model.Adjustments.Clone();
         if (horizontal)
         {
             page.Model.Adjustments.FlipHorizontal = !page.Model.Adjustments.FlipHorizontal;
@@ -606,7 +701,9 @@ public sealed partial class MainViewModel : ObservableObject
             page.Model.Adjustments.FlipVertical = !page.Model.Adjustments.FlipVertical;
         }
 
+        var after = page.Model.Adjustments.Clone();
         PersistAndRefresh(page);
+        PushAdjustmentUndo(page, horizontal ? "Flip horizontal" : "Flip vertical", before, after);
         var state = horizontal
             ? (page.Model.Adjustments.FlipHorizontal ? "flipped horizontally" : "unflipped horizontally")
             : (page.Model.Adjustments.FlipVertical ? "flipped vertically" : "unflipped vertically");
@@ -624,12 +721,19 @@ public sealed partial class MainViewModel : ObservableObject
     private void ApplyCrop()
     {
         if (SelectedPage is null) return;
-        SelectedPage.Model.Adjustments.Crop = PendingCrop.Clamp();
+        var page = SelectedPage;
+        var before = page.Model.Adjustments.Clone();
+        page.Model.Adjustments.Crop = PendingCrop.Clamp();
+        var after = page.Model.Adjustments.Clone();
         IsCropMode = false;
-        PersistAndRefresh(SelectedPage);
-        StatusMessage = SelectedPage.Model.Adjustments.Crop.IsFull
+        PersistAndRefresh(page);
+        if (!before.Crop.Equals(after.Crop))
+        {
+            PushAdjustmentUndo(page, "Apply crop", before, after);
+        }
+        StatusMessage = page.Model.Adjustments.Crop.IsFull
             ? "Crop cleared (showing full page)."
-            : $"Applied crop to page {SelectedPage.PageNumber} (non-destructive).";
+            : $"Applied crop to page {page.PageNumber} (non-destructive).";
     }
 
     [RelayCommand]
@@ -645,11 +749,18 @@ public sealed partial class MainViewModel : ObservableObject
     private void ResetCrop()
     {
         if (SelectedPage is null) return;
-        SelectedPage.Model.Adjustments.Crop = CropRect.Full;
+        var page = SelectedPage;
+        var before = page.Model.Adjustments.Clone();
+        page.Model.Adjustments.Crop = CropRect.Full;
         PendingCrop = CropRect.Full;
+        var after = page.Model.Adjustments.Clone();
         IsCropMode = false;
-        PersistAndRefresh(SelectedPage);
-        StatusMessage = $"Reset crop for page {SelectedPage.PageNumber}.";
+        PersistAndRefresh(page);
+        if (!before.Crop.IsFull)
+        {
+            PushAdjustmentUndo(page, "Reset crop", before, after);
+        }
+        StatusMessage = $"Reset crop for page {page.PageNumber}.";
     }
 
     [RelayCommand]
@@ -666,7 +777,9 @@ public sealed partial class MainViewModel : ObservableObject
     private void ResetPageAdjustments(PageItemViewModel? page)
     {
         if (page is null) return;
+        var before = page.Model.Adjustments.Clone();
         page.Model.Adjustments.Reset();
+        var after = page.Model.Adjustments.Clone();
 
         if (page == SelectedPage)
         {
@@ -688,6 +801,10 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         PersistAndRefresh(page);
+        if (!before.IsDefault)
+        {
+            PushAdjustmentUndo(page, "Reset adjustments", before, after);
+        }
         StatusMessage = $"Reset all adjustments for page {page.PageNumber} to original PNG.";
     }
 
@@ -696,16 +813,42 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (SelectedPage is null || Pages.Count <= 1) return;
         var sourceAdj = SelectedPage.Model.Adjustments;
+        var snapshots = new List<(PageItemViewModel Page, PageAdjustments Before, PageAdjustments After)>();
+
         foreach (var page in Pages)
         {
             if (page == SelectedPage) continue;
+            var before = page.Model.Adjustments.Clone();
             page.Model.Adjustments.Cleanup = sourceAdj.Cleanup;
             page.Model.Adjustments.Brightness = sourceAdj.Brightness;
             page.Model.Adjustments.Contrast = sourceAdj.Contrast;
+            var after = page.Model.Adjustments.Clone();
+            snapshots.Add((page, before, after));
             _sessionStorage.SaveMetadata(page.Model);
             page.RefreshMetadata(page.PageNumber);
             _ = RenderThumbnailAsync(page);
         }
+
+        if (snapshots.Count > 0)
+        {
+            _undoRedoService.Push(new UndoAction(
+                "Apply adjustments to all",
+                () =>
+                {
+                    foreach (var s in snapshots)
+                    {
+                        ApplyAdjustmentSnapshot(s.Page, s.Before);
+                    }
+                },
+                () =>
+                {
+                    foreach (var s in snapshots)
+                    {
+                        ApplyAdjustmentSnapshot(s.Page, s.After);
+                    }
+                }));
+        }
+
         StatusMessage = $"Applied tone & cleanup settings to all {Pages.Count} pages.";
     }
 
@@ -720,8 +863,8 @@ public sealed partial class MainViewModel : ObservableObject
         if (index < 0) return;
 
         var wasSelected = ReferenceEquals(page, SelectedPage);
+        var previousSelected = SelectedPage;
         Pages.Remove(page);
-        _sessionStorage.RemovePageFiles(page.Model);
 
         if (Pages.Count == 0)
         {
@@ -732,6 +875,37 @@ public sealed partial class MainViewModel : ObservableObject
             var nextIndex = Math.Clamp(index, 0, Pages.Count - 1);
             SelectedPage = Pages[nextIndex];
         }
+
+        _undoRedoService.Push(new UndoAction(
+            $"Remove '{page.DisplayName}'",
+            () =>
+            {
+                if (!Pages.Contains(page))
+                {
+                    var insertIdx = Math.Clamp(index, 0, Pages.Count);
+                    Pages.Insert(insertIdx, page);
+                    _sessionStorage.SaveMetadata(page.Model);
+                    _ = RenderThumbnailAsync(page);
+                }
+                SelectedPage = wasSelected ? page : previousSelected;
+            },
+            () =>
+            {
+                var curIdx = Pages.IndexOf(page);
+                if (curIdx >= 0)
+                {
+                    var isSel = ReferenceEquals(page, SelectedPage);
+                    Pages.RemoveAt(curIdx);
+                    if (Pages.Count == 0)
+                    {
+                        SelectedPage = null;
+                    }
+                    else if (isSel)
+                    {
+                        SelectedPage = Pages[Math.Clamp(curIdx, 0, Pages.Count - 1)];
+                    }
+                }
+            }));
 
         StatusMessage = $"Removed page '{page.DisplayName}'.";
     }
@@ -748,9 +922,30 @@ public sealed partial class MainViewModel : ObservableObject
         if (page is null) return;
         var idx = Pages.IndexOf(page);
         if (idx <= 0) return;
-        Pages.Move(idx, idx - 1);
+        var targetIdx = idx - 1;
+        Pages.Move(idx, targetIdx);
         MovePageLeftCommand.NotifyCanExecuteChanged();
         MovePageRightCommand.NotifyCanExecuteChanged();
+        _undoRedoService.Push(new UndoAction(
+            "Move page left",
+            () =>
+            {
+                if (targetIdx < Pages.Count && idx < Pages.Count)
+                {
+                    Pages.Move(targetIdx, idx);
+                    MovePageLeftCommand.NotifyCanExecuteChanged();
+                    MovePageRightCommand.NotifyCanExecuteChanged();
+                }
+            },
+            () =>
+            {
+                if (idx < Pages.Count && targetIdx < Pages.Count)
+                {
+                    Pages.Move(idx, targetIdx);
+                    MovePageLeftCommand.NotifyCanExecuteChanged();
+                    MovePageRightCommand.NotifyCanExecuteChanged();
+                }
+            }));
         StatusMessage = $"Moved page '{page.DisplayName}' to position {idx}.";
     }
 
@@ -760,10 +955,79 @@ public sealed partial class MainViewModel : ObservableObject
         if (page is null) return;
         var idx = Pages.IndexOf(page);
         if (idx < 0 || idx >= Pages.Count - 1) return;
-        Pages.Move(idx, idx + 1);
+        var targetIdx = idx + 1;
+        Pages.Move(idx, targetIdx);
         MovePageLeftCommand.NotifyCanExecuteChanged();
         MovePageRightCommand.NotifyCanExecuteChanged();
+        _undoRedoService.Push(new UndoAction(
+            "Move page right",
+            () =>
+            {
+                if (targetIdx < Pages.Count && idx < Pages.Count)
+                {
+                    Pages.Move(targetIdx, idx);
+                    MovePageLeftCommand.NotifyCanExecuteChanged();
+                    MovePageRightCommand.NotifyCanExecuteChanged();
+                }
+            },
+            () =>
+            {
+                if (idx < Pages.Count && targetIdx < Pages.Count)
+                {
+                    Pages.Move(idx, targetIdx);
+                    MovePageLeftCommand.NotifyCanExecuteChanged();
+                    MovePageRightCommand.NotifyCanExecuteChanged();
+                }
+            }));
         StatusMessage = $"Moved page '{page.DisplayName}' to position {idx + 2}.";
+    }
+
+    public void MovePageLive(PageItemViewModel page, int targetIndex)
+    {
+        var currentIndex = Pages.IndexOf(page);
+        if (currentIndex < 0) return;
+        var clamped = Math.Clamp(targetIndex, 0, Pages.Count - 1);
+        if (currentIndex == clamped) return;
+
+        Pages.Move(currentIndex, clamped);
+        MovePageLeftCommand.NotifyCanExecuteChanged();
+        MovePageRightCommand.NotifyCanExecuteChanged();
+    }
+
+    public void CommitPageMove(int originalIndex, int finalIndex)
+    {
+        if (originalIndex == finalIndex || originalIndex < 0 || finalIndex < 0 ||
+            originalIndex >= Pages.Count || finalIndex >= Pages.Count)
+        {
+            return;
+        }
+
+        var movedPage = Pages[finalIndex];
+        MovePageLeftCommand.NotifyCanExecuteChanged();
+        MovePageRightCommand.NotifyCanExecuteChanged();
+
+        _undoRedoService.Push(new UndoAction(
+            "Reorder page",
+            () =>
+            {
+                if (finalIndex < Pages.Count && originalIndex < Pages.Count)
+                {
+                    Pages.Move(finalIndex, originalIndex);
+                    MovePageLeftCommand.NotifyCanExecuteChanged();
+                    MovePageRightCommand.NotifyCanExecuteChanged();
+                }
+            },
+            () =>
+            {
+                if (originalIndex < Pages.Count && finalIndex < Pages.Count)
+                {
+                    Pages.Move(originalIndex, finalIndex);
+                    MovePageLeftCommand.NotifyCanExecuteChanged();
+                    MovePageRightCommand.NotifyCanExecuteChanged();
+                }
+            }));
+
+        StatusMessage = $"Moved page '{movedPage.DisplayName}' to position {finalIndex + 1}.";
     }
 
     public void MovePage(PageItemViewModel source, PageItemViewModel target)
@@ -773,10 +1037,8 @@ public sealed partial class MainViewModel : ObservableObject
         var newIndex = Pages.IndexOf(target);
         if (oldIndex < 0 || newIndex < 0 || oldIndex == newIndex) return;
 
-        Pages.Move(oldIndex, newIndex);
-        MovePageLeftCommand.NotifyCanExecuteChanged();
-        MovePageRightCommand.NotifyCanExecuteChanged();
-        StatusMessage = $"Moved page '{source.DisplayName}' to position {newIndex + 1}.";
+        MovePageLive(source, newIndex);
+        CommitPageMove(oldIndex, newIndex);
     }
 
     [RelayCommand(CanExecute = nameof(HasPages))]
@@ -789,12 +1051,31 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         var copy = Pages.ToList();
+        var prevSelected = SelectedPage;
         Pages.Clear();
-        foreach (var p in copy)
-        {
-            _sessionStorage.RemovePageFiles(p.Model);
-        }
         SelectedPage = null;
+
+        _undoRedoService.Push(new UndoAction(
+            "Clear all pages",
+            () =>
+            {
+                Pages.Clear();
+                foreach (var p in copy)
+                {
+                    Pages.Add(p);
+                    _sessionStorage.SaveMetadata(p.Model);
+                    _ = RenderThumbnailAsync(p);
+                }
+                SelectedPage = prevSelected is not null && Pages.Contains(prevSelected)
+                    ? prevSelected
+                    : Pages.LastOrDefault();
+            },
+            () =>
+            {
+                Pages.Clear();
+                SelectedPage = null;
+            }));
+
         StatusMessage = "Cleared all pages from session.";
     }
 
@@ -809,6 +1090,7 @@ public sealed partial class MainViewModel : ObservableObject
             Description = $"{SelectedDpi} DPI · {SelectedColorMode} · {SelectedPaperSize} · {SelectedSource}",
             Settings = BuildCurrentScanSettings()
         };
+        var prevPreset = SelectedPreset;
         _presetService.SaveCustomPreset(preset);
         _suppressPresetSync = true;
         try
@@ -820,6 +1102,46 @@ public sealed partial class MainViewModel : ObservableObject
         {
             _suppressPresetSync = false;
         }
+
+        _undoRedoService.Push(new UndoAction(
+            $"Save preset '{preset.Name}'",
+            () =>
+            {
+                _presetService.DeleteCustomPreset(preset.Id);
+                _suppressPresetSync = true;
+                try
+                {
+                    Presets.Remove(preset);
+                    if (ReferenceEquals(SelectedPreset, preset))
+                    {
+                        SelectedPreset = prevPreset is not null && Presets.Contains(prevPreset)
+                            ? prevPreset
+                            : Presets.FirstOrDefault();
+                    }
+                }
+                finally
+                {
+                    _suppressPresetSync = false;
+                }
+            },
+            () =>
+            {
+                _presetService.SaveCustomPreset(preset);
+                _suppressPresetSync = true;
+                try
+                {
+                    if (!Presets.Contains(preset))
+                    {
+                        Presets.Add(preset);
+                    }
+                    SelectedPreset = preset;
+                }
+                finally
+                {
+                    _suppressPresetSync = false;
+                }
+            }));
+
         StatusMessage = $"Saved custom preset '{name}'.";
     }
 
@@ -827,6 +1149,7 @@ public sealed partial class MainViewModel : ObservableObject
     private void DeletePreset(ScanPreset? preset)
     {
         if (preset is null || !preset.IsCustom) return;
+        var index = Presets.IndexOf(preset);
         if (!_presetService.DeleteCustomPreset(preset.Id)) return;
 
         var wasSelected = ReferenceEquals(SelectedPreset, preset);
@@ -844,6 +1167,48 @@ public sealed partial class MainViewModel : ObservableObject
                 _suppressPresetSync = false;
             }
         }
+
+        _undoRedoService.Push(new UndoAction(
+            $"Delete preset '{preset.Name}'",
+            () =>
+            {
+                _presetService.SaveCustomPreset(preset);
+                _suppressPresetSync = true;
+                try
+                {
+                    if (!Presets.Contains(preset))
+                    {
+                        var insertIdx = Math.Clamp(index, 0, Presets.Count);
+                        Presets.Insert(insertIdx, preset);
+                    }
+                    if (wasSelected)
+                    {
+                        SelectedPreset = preset;
+                    }
+                }
+                finally
+                {
+                    _suppressPresetSync = false;
+                }
+            },
+            () =>
+            {
+                _presetService.DeleteCustomPreset(preset.Id);
+                _suppressPresetSync = true;
+                try
+                {
+                    var isSel = ReferenceEquals(SelectedPreset, preset);
+                    Presets.Remove(preset);
+                    if (isSel)
+                    {
+                        SelectedPreset = Presets.FirstOrDefault();
+                    }
+                }
+                finally
+                {
+                    _suppressPresetSync = false;
+                }
+            }));
 
         StatusMessage = $"Deleted custom preset '{preset.Name}'.";
     }
@@ -938,13 +1303,68 @@ public sealed partial class MainViewModel : ObservableObject
         _renderDebounceTimer.Start();
     }
 
-    private void CommitAndRenderSelectedPage()
+    private void CommitAndRenderSelectedPage(string? coalesceKey)
     {
         if (SelectedPage is null) return;
-        SelectedPage.Model.Adjustments.Cleanup = SelectedCleanup;
-        SelectedPage.Model.Adjustments.Brightness = Math.Round(Brightness, 1);
-        SelectedPage.Model.Adjustments.Contrast = Math.Round(Contrast, 1);
-        PersistAndRefresh(SelectedPage);
+        var page = SelectedPage;
+        var before = page.Model.Adjustments.Clone();
+        var nextCleanup = SelectedCleanup;
+        var nextBrightness = Math.Round(Brightness, 1);
+        var nextContrast = Math.Round(Contrast, 1);
+
+        if (before.Cleanup == nextCleanup &&
+            Math.Abs(before.Brightness - nextBrightness) < 0.01 &&
+            Math.Abs(before.Contrast - nextContrast) < 0.01)
+        {
+            return;
+        }
+
+        page.Model.Adjustments.Cleanup = nextCleanup;
+        page.Model.Adjustments.Brightness = nextBrightness;
+        page.Model.Adjustments.Contrast = nextContrast;
+        var after = page.Model.Adjustments.Clone();
+        PersistAndRefresh(page);
+
+        var desc = coalesceKey is not null ? "Adjust tone" : $"Cleanup: {nextCleanup}";
+        PushAdjustmentUndo(page, desc, before, after, coalesceKey);
+    }
+
+    private void ApplyAdjustmentSnapshot(PageItemViewModel page, PageAdjustments snapshot)
+    {
+        page.Model.Adjustments = snapshot.Clone();
+        if (page == SelectedPage)
+        {
+            _renderDebounceTimer.Stop();
+            _suppressAdjustmentUpdates = true;
+            try
+            {
+                SelectedCleanup = page.Model.Adjustments.Cleanup;
+                Brightness = page.Model.Adjustments.Brightness;
+                Contrast = page.Model.Adjustments.Contrast;
+                PendingCrop = page.Model.Adjustments.Crop;
+            }
+            finally
+            {
+                _suppressAdjustmentUpdates = false;
+            }
+        }
+        PersistAndRefresh(page);
+    }
+
+    private void PushAdjustmentUndo(
+        PageItemViewModel page,
+        string description,
+        PageAdjustments before,
+        PageAdjustments after,
+        string? coalesceKey = null)
+    {
+        var beforeClone = before.Clone();
+        var afterClone = after.Clone();
+        _undoRedoService.Push(new UndoAction(
+            description,
+            () => ApplyAdjustmentSnapshot(page, beforeClone),
+            () => ApplyAdjustmentSnapshot(page, afterClone),
+            coalesceKey));
     }
 
     private void PersistAndRefresh(PageItemViewModel page)
