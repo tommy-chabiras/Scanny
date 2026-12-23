@@ -19,6 +19,8 @@
     <Color x:Key="DangerColor">#DC2626</Color>
     <Color x:Key="SuccessColor">#059669</Color>
     <Color x:Key="PaperShadowColor">#33000000</Color>
+    <Color x:Key="ThumbnailWellBackgroundColor">#D8DEE9</Color>
+    <Color x:Key="ThumbnailPageBorderColor">#33000000</Color>
 
     <SolidColorBrush x:Key="AppBackgroundBrush" Color="{StaticResource AppBackgroundColor}"/>
     <SolidColorBrush x:Key="PanelBackgroundBrush" Color="{StaticResource PanelBackgroundColor}"/>
@@ -39,4 +41,6 @@
     <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}"/>
     <SolidColorBrush x:Key="BadgeTextBrush" Color="#1D4ED8"/>
     <SolidColorBrush x:Key="PrimaryTextOnAccentBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ThumbnailWellBackgroundBrush" Color="{StaticResource ThumbnailWellBackgroundColor}"/>
+    <SolidColorBrush x:Key="ThumbnailPageBorderBrush" Color="{StaticResource ThumbnailPageBorderColor}"/>
 </ResourceDictionary>
