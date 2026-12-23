@@ -76,8 +76,6 @@
                             Padding="12,4">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="{Binding ActivePageSummary}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                            <TextBlock Text="  ·  Original PNG preserved" FontSize="11.5" Foreground="{DynamicResource SuccessBrush}"
-                                       Visibility="{Binding ShowOriginal, Converter={StaticResource InverseBoolToVis}}"/>
                             <TextBlock Text="  ·  VIEWING ORIGINAL" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"
                                        Visibility="{Binding ShowOriginal, Converter={StaticResource BoolToVis}}"/>
                         </StackPanel>
@@ -395,43 +393,38 @@
                                 <TextBlock Text="CLEANUP" Style="{StaticResource ToolbarGroupCaptionStyle}"/>
                                 <Border Style="{StaticResource SegmentedTrackBorderStyle}">
                                     <StackPanel Orientation="Horizontal">
-                                        <ToggleButton Style="{StaticResource SegmentedToggleButtonStyle}"
-                                                      Content="None"
-                                                      IsEnabled="{Binding SelectedPage, Converter={StaticResource NotNullToBool}}"
-                                                      IsChecked="{Binding SelectedCleanup, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:CleanupFilter.None}, Mode=OneWay}"
-                                                      Command="{Binding SetCleanupCommand}"
-                                                      CommandParameter="{x:Static models:CleanupFilter.None}"
-                                                      Margin="0,0,1,0"/>
-                                        <ToggleButton Style="{StaticResource SegmentedToggleButtonStyle}"
-                                                      Content="Auto"
-                                                      IsEnabled="{Binding SelectedPage, Converter={StaticResource NotNullToBool}}"
-                                                      IsChecked="{Binding SelectedCleanup, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:CleanupFilter.AutoContrast}, Mode=OneWay}"
-                                                      Command="{Binding SetCleanupCommand}"
-                                                      CommandParameter="{x:Static models:CleanupFilter.AutoContrast}"
-                                                      ToolTip="Auto-contrast histogram stretch"
-                                                      Margin="0,0,1,0"/>
-                                        <ToggleButton Style="{StaticResource SegmentedToggleButtonStyle}"
-                                                      Content="Clean"
-                                                      IsEnabled="{Binding SelectedPage, Converter={StaticResource NotNullToBool}}"
-                                                      IsChecked="{Binding SelectedCleanup, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:CleanupFilter.DocumentClean}, Mode=OneWay}"
-                                                      Command="{Binding SetCleanupCommand}"
-                                                      CommandParameter="{x:Static models:CleanupFilter.DocumentClean}"
-                                                      ToolTip="Whiten paper background and sharpen ink"
-                                                      Margin="0,0,1,0"/>
-                                        <ToggleButton Style="{StaticResource SegmentedToggleButtonStyle}"
-                                                      Content="Gray"
-                                                      IsEnabled="{Binding SelectedPage, Converter={StaticResource NotNullToBool}}"
-                                                      IsChecked="{Binding SelectedCleanup, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:CleanupFilter.Grayscale}, Mode=OneWay}"
-                                                      Command="{Binding SetCleanupCommand}"
-                                                      CommandParameter="{x:Static models:CleanupFilter.Grayscale}"
-                                                      Margin="0,0,1,0"/>
-                                        <ToggleButton Style="{StaticResource SegmentedToggleButtonStyle}"
-                                                      Content="B&amp;W"
-                                                      IsEnabled="{Binding SelectedPage, Converter={StaticResource NotNullToBool}}"
-                                                      IsChecked="{Binding SelectedCleanup, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:CleanupFilter.BlackAndWhite}, Mode=OneWay}"
-                                                      Command="{Binding SetCleanupCommand}"
-                                                      CommandParameter="{x:Static models:CleanupFilter.BlackAndWhite}"
-                                                      ToolTip="Adaptive Otsu binary threshold"/>
+                                        <RadioButton Style="{StaticResource SegmentedRadioButtonStyle}"
+                                                     GroupName="CleanupFilterGroup"
+                                                     Content="None"
+                                                     IsEnabled="{Binding SelectedPage, Converter={StaticResource NotNullToBool}}"
+                                                     IsChecked="{Binding SelectedCleanup, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:CleanupFilter.None}, Mode=TwoWay}"
+                                                     Margin="0,0,1,0"/>
+                                        <RadioButton Style="{StaticResource SegmentedRadioButtonStyle}"
+                                                     GroupName="CleanupFilterGroup"
+                                                     Content="Auto"
+                                                     IsEnabled="{Binding SelectedPage, Converter={StaticResource NotNullToBool}}"
+                                                     IsChecked="{Binding SelectedCleanup, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:CleanupFilter.AutoContrast}, Mode=TwoWay}"
+                                                     ToolTip="Auto-contrast histogram stretch"
+                                                     Margin="0,0,1,0"/>
+                                        <RadioButton Style="{StaticResource SegmentedRadioButtonStyle}"
+                                                     GroupName="CleanupFilterGroup"
+                                                     Content="Clean"
+                                                     IsEnabled="{Binding SelectedPage, Converter={StaticResource NotNullToBool}}"
+                                                     IsChecked="{Binding SelectedCleanup, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:CleanupFilter.DocumentClean}, Mode=TwoWay}"
+                                                     ToolTip="Whiten paper background and sharpen ink"
+                                                     Margin="0,0,1,0"/>
+                                        <RadioButton Style="{StaticResource SegmentedRadioButtonStyle}"
+                                                     GroupName="CleanupFilterGroup"
+                                                     Content="Gray"
+                                                     IsEnabled="{Binding SelectedPage, Converter={StaticResource NotNullToBool}}"
+                                                     IsChecked="{Binding SelectedCleanup, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:CleanupFilter.Grayscale}, Mode=TwoWay}"
+                                                     Margin="0,0,1,0"/>
+                                        <RadioButton Style="{StaticResource SegmentedRadioButtonStyle}"
+                                                     GroupName="CleanupFilterGroup"
+                                                     Content="B&amp;W"
+                                                     IsEnabled="{Binding SelectedPage, Converter={StaticResource NotNullToBool}}"
+                                                     IsChecked="{Binding SelectedCleanup, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:CleanupFilter.BlackAndWhite}, Mode=TwoWay}"
+                                                     ToolTip="Adaptive Otsu binary threshold"/>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
