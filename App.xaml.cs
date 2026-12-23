@@ -24,6 +24,7 @@ public partial class App : Application
         var pdfExportService = new PdfExportService(imageProcessor);
         var presetService = new PresetService();
         var sessionStorage = new SessionStorage();
+        var undoRedoService = new UndoRedoService();
 
         var viewModel = new MainViewModel(
             scannerService,
@@ -32,7 +33,8 @@ public partial class App : Application
             presetService,
             sessionStorage,
             dialogService,
-            themeService);
+            themeService,
+            undoRedoService);
 
         var mainWindow = new MainWindow(viewModel);
         MainWindow = mainWindow;
