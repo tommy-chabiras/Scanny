@@ -174,8 +174,98 @@
                             <ComboBox Style="{StaticResource ModernComboBoxStyle}"
                                       ItemsSource="{Binding AvailableScanners}"
                                       SelectedItem="{Binding SelectedScanner}"
-                                      DisplayMemberPath="Name"
-                                      Margin="0,0,0,6"/>
+                                      Margin="0,0,0,6">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid VerticalAlignment="Center">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <Border x:Name="IconBadge"
+                                                    Grid.Column="0"
+                                                    Width="22"
+                                                    Height="22"
+                                                    CornerRadius="5"
+                                                    Margin="0,0,8,0"
+                                                    BorderThickness="1"
+                                                    Background="{DynamicResource AccentSubtleBrush}"
+                                                    BorderBrush="{DynamicResource AccentBrush}"
+                                                    VerticalAlignment="Center"
+                                                    SnapsToDevicePixels="True">
+                                                <Path x:Name="DeviceIcon"
+                                                      Width="13"
+                                                      Height="13"
+                                                      Stretch="Uniform"
+                                                      HorizontalAlignment="Center"
+                                                      VerticalAlignment="Center"
+                                                      Stroke="{DynamicResource BadgeTextBrush}"
+                                                      StrokeThickness="1.3"
+                                                      StrokeStartLineCap="Round"
+                                                      StrokeEndLineCap="Round"
+                                                      StrokeLineJoin="Round"
+                                                      Data="M 2,10 L 14,10 L 14,13.5 L 2,13.5 Z M 2,10 L 13,4.5 M 4.5,11.75 L 11.5,11.75"/>
+                                            </Border>
+
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding Name}"
+                                                       VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                        </Grid>
+
+                                        <DataTemplate.Triggers>
+                                            <!-- Real WIA flatbed (!IsMock && !SupportsFeeder) -->
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding IsMock}" Value="False"/>
+                                                    <Condition Binding="{Binding SupportsFeeder}" Value="False"/>
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter TargetName="IconBadge" Property="Background" Value="{DynamicResource AccentSubtleBrush}"/>
+                                                <Setter TargetName="IconBadge" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                                <Setter TargetName="DeviceIcon" Property="Stroke" Value="{DynamicResource BadgeTextBrush}"/>
+                                                <Setter TargetName="DeviceIcon" Property="Data" Value="M 2,10 L 14,10 L 14,13.5 L 2,13.5 Z M 2,10 L 13,4.5 M 4.5,11.75 L 11.5,11.75"/>
+                                            </MultiDataTrigger>
+
+                                            <!-- Real WIA ADF / feeder (!IsMock && SupportsFeeder) -->
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding IsMock}" Value="False"/>
+                                                    <Condition Binding="{Binding SupportsFeeder}" Value="True"/>
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter TargetName="IconBadge" Property="Background" Value="{DynamicResource AccentSubtleBrush}"/>
+                                                <Setter TargetName="IconBadge" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                                <Setter TargetName="DeviceIcon" Property="Stroke" Value="{DynamicResource BadgeTextBrush}"/>
+                                                <Setter TargetName="DeviceIcon" Property="Data" Value="M 4.5,2 L 11.5,2 L 11.5,7.5 L 4.5,7.5 Z M 6.5,4.2 L 9.5,4.2 M 2,7.5 L 14,7.5 L 14,12.5 L 2,12.5 Z M 4.5,12.5 L 4.5,14 L 11.5,14 L 11.5,12.5"/>
+                                            </MultiDataTrigger>
+
+                                            <!-- Mock flatbed (IsMock && !SupportsFeeder) -->
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding IsMock}" Value="True"/>
+                                                    <Condition Binding="{Binding SupportsFeeder}" Value="False"/>
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter TargetName="IconBadge" Property="Background" Value="{DynamicResource SurfaceHoverBrush}"/>
+                                                <Setter TargetName="IconBadge" Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}"/>
+                                                <Setter TargetName="DeviceIcon" Property="Stroke" Value="{DynamicResource TextSecondaryBrush}"/>
+                                                <Setter TargetName="DeviceIcon" Property="Data" Value="M 8,2 L 8,8.5 M 5.5,6 L 8,8.5 L 10.5,6 M 2,10 L 14,10 L 14,13.5 L 2,13.5 Z M 4.5,11.75 L 11.5,11.75"/>
+                                            </MultiDataTrigger>
+
+                                            <!-- Mock ADF feeder (IsMock && SupportsFeeder) -->
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding IsMock}" Value="True"/>
+                                                    <Condition Binding="{Binding SupportsFeeder}" Value="True"/>
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter TargetName="IconBadge" Property="Background" Value="{DynamicResource SurfaceHoverBrush}"/>
+                                                <Setter TargetName="IconBadge" Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}"/>
+                                                <Setter TargetName="DeviceIcon" Property="Stroke" Value="{DynamicResource TextSecondaryBrush}"/>
+                                                <Setter TargetName="DeviceIcon" Property="Data" Value="M 5.5,2 L 12.5,2 L 12.5,7.5 L 5.5,7.5 Z M 3.5,4 L 3.5,9 L 10.5,9 M 2,9 L 14,9 L 14,13.5 L 2,13.5 Z M 4.5,11.25 L 11.5,11.25"/>
+                                            </MultiDataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
                             <TextBlock Text="{Binding SelectedScanner.Description}"
                                        FontSize="10.5"
                                        Foreground="{DynamicResource TextMutedBrush}"
@@ -194,38 +284,73 @@
                                         Content="+ Save Current"/>
                             </Grid>
 
-                            <ListBox ItemsSource="{Binding Presets}"
-                                     SelectedItem="{Binding SelectedPreset}"
-                                     ItemContainerStyle="{StaticResource PresetItemStyle}"
-                                     Background="Transparent"
-                                     BorderThickness="0"
-                                     Margin="0,0,0,14"
-                                     ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                                     views:ScrollBubbling.BubbleMouseWheel="True">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel Grid.Column="0">
-                                                <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                                                <TextBlock Text="{Binding Description}" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
-                                            </StackPanel>
-                                            <Button Grid.Column="1"
-                                                    Style="{StaticResource PresetDeleteButtonStyle}"
-                                                    Content="×"
-                                                    Margin="6,0,0,0"
-                                                    VerticalAlignment="Center"
-                                                    ToolTip="Delete custom preset"
-                                                    Visibility="{Binding IsCustom, Converter={StaticResource BoolToVis}}"
-                                                    Command="{Binding DataContext.DeletePresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                    CommandParameter="{Binding}"/>
-                                        </Grid>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <ComboBox Grid.Column="0"
+                                          Style="{StaticResource ModernComboBoxStyle}"
+                                          ItemsSource="{Binding Presets}"
+                                          SelectedItem="{Binding SelectedPreset}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0">
+                                                    <TextBlock x:Name="NameText"
+                                                               Text="{Binding Name}"
+                                                               FontSize="12"
+                                                               FontWeight="SemiBold"
+                                                               TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock x:Name="DescText"
+                                                               Text="{Binding Description}"
+                                                               FontSize="10.5"
+                                                               Foreground="{DynamicResource TextMutedBrush}"
+                                                               Margin="0,2,0,0"
+                                                               TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+                                                <Button x:Name="DeleteBtn"
+                                                        Grid.Column="1"
+                                                        Style="{StaticResource PresetDeleteButtonStyle}"
+                                                        Content="×"
+                                                        Margin="6,0,0,0"
+                                                        VerticalAlignment="Center"
+                                                        ToolTip="Delete custom preset"
+                                                        Visibility="{Binding IsCustom, Converter={StaticResource BoolToVis}}"
+                                                        Command="{Binding DataContext.DeletePresetCommand, RelativeSource={RelativeSource AncestorType=ComboBox}}"
+                                                        CommandParameter="{Binding}"/>
+                                            </Grid>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=ComboBoxItem}}" Value="{x:Null}">
+                                                    <Setter TargetName="DescText" Property="Visibility" Value="Collapsed"/>
+                                                    <Setter TargetName="DeleteBtn" Property="Visibility" Value="Collapsed"/>
+                                                    <Setter TargetName="NameText" Property="FontWeight" Value="Normal"/>
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Button Grid.Column="1"
+                                        Style="{StaticResource PresetDeleteButtonStyle}"
+                                        Content="×"
+                                        Width="28"
+                                        Height="28"
+                                        Margin="6,0,0,0"
+                                        VerticalAlignment="Center"
+                                        ToolTip="Delete custom preset"
+                                        Visibility="{Binding SelectedPreset.IsCustom, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"
+                                        Command="{Binding DeletePresetCommand}"
+                                        CommandParameter="{Binding SelectedPreset}"/>
+                            </Grid>
+                            <TextBlock Text="{Binding SelectedPreset.Description}"
+                                       FontSize="10.5"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       TextWrapping="Wrap"
+                                       Margin="0,0,0,14"/>
 
                             <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,0,0,14"/>
 
@@ -744,7 +869,6 @@
                     <ListBox x:Name="PagesListBox"
                              ItemsSource="{Binding Pages}"
                              SelectedItem="{Binding SelectedPage}"
-                             ItemContainerStyle="{StaticResource ThumbnailItemStyle}"
                              Background="Transparent"
                              BorderThickness="0"
                              Padding="14,10"
@@ -755,6 +879,43 @@
                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
                              ScrollViewer.VerticalScrollBarVisibility="Disabled"
                              Visibility="{Binding PageCount, Converter={StaticResource NonZeroToVis}}">
+                        <ListBox.Resources>
+                            <ContextMenu x:Key="PageActionsContextMenu" x:Shared="False">
+                                <MenuItem Header="Rotate Right (90°)"
+                                          Command="{Binding PlacementTarget.Tag.RotatePageRightCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                <MenuItem Header="Rotate Left (90°)"
+                                          Command="{Binding PlacementTarget.Tag.RotatePageLeftCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                <MenuItem Header="Flip Horizontal"
+                                          Command="{Binding PlacementTarget.Tag.FlipPageHorizontalCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                <MenuItem Header="Flip Vertical"
+                                          Command="{Binding PlacementTarget.Tag.FlipPageVerticalCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                <Separator/>
+                                <MenuItem Header="Move Left"
+                                          Command="{Binding PlacementTarget.Tag.MoveSpecificPageLeftCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                <MenuItem Header="Move Right"
+                                          Command="{Binding PlacementTarget.Tag.MoveSpecificPageRightCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                <Separator/>
+                                <MenuItem Header="Reset Adjustments"
+                                          Command="{Binding PlacementTarget.Tag.ResetPageAdjustmentsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                <MenuItem Header="Delete Page"
+                                          Command="{Binding PlacementTarget.Tag.RemoveSpecificPageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                            </ContextMenu>
+                        </ListBox.Resources>
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource ThumbnailItemStyle}">
+                                <Setter Property="Tag" Value="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                <Setter Property="ContextMenu" Value="{StaticResource PageActionsContextMenu}"/>
+                                <EventSetter Event="PreviewMouseRightButtonDown" Handler="OnPageItemPreviewMouseRightButtonDown"/>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
                         <ListBox.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <StackPanel Orientation="Horizontal"/>
@@ -808,38 +969,9 @@
                                                     Style="{StaticResource ThumbnailMenuButtonStyle}"
                                                     ToolTip="Page actions"
                                                     Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    ContextMenu="{StaticResource PageActionsContextMenu}"
                                                     Click="OnPageMenuButtonClick">
                                                 <TextBlock Text="⋮" FontSize="13" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,-1,0,0"/>
-                                                <Button.ContextMenu>
-                                                    <ContextMenu>
-                                                        <MenuItem Header="Rotate Right (90°)"
-                                                                  Command="{Binding PlacementTarget.Tag.RotatePageRightCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                                        <MenuItem Header="Rotate Left (90°)"
-                                                                  Command="{Binding PlacementTarget.Tag.RotatePageLeftCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                                        <MenuItem Header="Flip Horizontal"
-                                                                  Command="{Binding PlacementTarget.Tag.FlipPageHorizontalCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                                        <MenuItem Header="Flip Vertical"
-                                                                  Command="{Binding PlacementTarget.Tag.FlipPageVerticalCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                                        <Separator/>
-                                                        <MenuItem Header="Move Left"
-                                                                  Command="{Binding PlacementTarget.Tag.MoveSpecificPageLeftCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                                        <MenuItem Header="Move Right"
-                                                                  Command="{Binding PlacementTarget.Tag.MoveSpecificPageRightCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                                        <Separator/>
-                                                        <MenuItem Header="Reset Adjustments"
-                                                                  Command="{Binding PlacementTarget.Tag.ResetPageAdjustmentsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                                        <MenuItem Header="Delete Page"
-                                                                  Command="{Binding PlacementTarget.Tag.RemoveSpecificPageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                                    </ContextMenu>
-                                                </Button.ContextMenu>
                                             </Button>
 
                                             <!-- Red square trash delete button (bottom-left) -->

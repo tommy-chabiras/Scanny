@@ -15,12 +15,15 @@ Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Project documentation for agents and contributors: `ARCHITECTURE.md` and `CHANGELOG.md`.
 - `SliderDragBehavior` attached behavior (`Views/SliderDragBehavior.cs`) enabling click-and-hold dragging anywhere along slider tracks.
 - `ImportFilesCommand` (`ViewModels/MainViewModel.cs`) and **+ Import Files** / **Import Files...** buttons in the bottom pages panel header and empty state (`Views/MainWindow.xaml`).
+- Right-click page actions context menu on thumbnail cards in the bottom pages pane, sharing `PageActionsContextMenu` (`x:Shared="False"`) with the 3-dot menu button and selecting the right-clicked page (`Views/MainWindow.xaml`, `Views/MainWindow.xaml.cs`).
+- Distinct themed vector icons inside rounded badges for each device type in the **Scanner** dropdown (real WIA flatbed, real WIA ADF feeder, mock flatbed, mock ADF feeder) with ellipsis truncation (`Views/MainWindow.xaml`).
 
 ### Changed
 - Rebranded app title, header brand, PDF `Creator` metadata, default export filenames, and initialization error title from **BetterScan** to **Scanny** (internal project file/namespace/AppData paths remain `BetterScan` for compatibility).
 - Reorganized the center preview toolbar into labeled atomic groups: **HISTORY**, **TRANSFORM**, **CLEANUP**, and **ADJUSTMENTS** (Row 0), plus **TONE** sliders and view/zoom controls (`Original` + zoom bar) (Row 1).
 - Changed **Cleanup** options (`None`, `Auto`, `Clean`, `Gray`, `B&W`) to mutually exclusive `RadioButton`s so one option is always selected.
 - Unified bottom thumbnail strip destructive button terminology and importance: **Delete Page** (outlined subtle danger + trash icon) and **Delete All** (solid primary danger), separated from reorder buttons; updated confirmation dialog, undo labels, status messages, and shortcut hint (`Del: Delete`).
+- Replaced the left-pane **Presets** `ListBox` with a `ComboBox` (`ModernComboBoxStyle`) displaying the preset name in the selection box (with ellipsis truncation), name/description/delete action in dropdown items, selected preset description underneath, and a compact delete button next to the dropdown for custom presets (`Views/MainWindow.xaml`).
 - Updated `AGENTS.md`, `BACKLOG.md`, and `README.md` with current architecture, keyboard shortcuts, and tracking rules.
 
 ### Fixed

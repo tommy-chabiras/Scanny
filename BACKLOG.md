@@ -6,9 +6,6 @@
 
 ## Changes
 - *(Add changes here as `- [ ] Description`.)*
-- [ ] Changing left pane presets should have a drop down,
-- [ ] right clicking on the pages in the bottom pane and have actions as well.
-- [ ] add image to the scanner dropdown for each
 
 
 ## Planned Features
@@ -23,6 +20,9 @@
 - [x] Unify bottom thumbnail strip destructive button terminology (`Delete Page` / `Delete All`) with tiered visual importance and confirmation copy.
 - [x] Add multi-format and current-page export options (PDF, multi-page TIFF, PNG/JPEG folder batch, single-page PDF/PNG/JPEG/TIFF/BMP) via an Export PDF split button.
 - [x] Add `ARCHITECTURE.md`, `CHANGELOG.md`, and agent tracking guidelines across `AGENTS.md`, `BACKLOG.md`, and `README.md`.
+- [x] Replace left-pane presets list with a dropdown (`ComboBox`) showing description underneath and preserving custom preset deletion.
+- [x] Add right-click context menu actions on page thumbnails in the bottom pages pane.
+- [x] Add themed vector icons to each device in the scanner dropdown.
 
 ### Bugs
 - [x] Cropping selection should be same size across all zooms, needs to be larger as well.

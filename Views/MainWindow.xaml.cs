@@ -137,6 +137,14 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OnPageItemPreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is ListBoxItem { DataContext: PageItemViewModel page })
+        {
+            PagesListBox.SelectedItem = page;
+        }
+    }
+
     private void OnPageMenuButtonClick(object sender, RoutedEventArgs e)
     {
         if (sender is Button { ContextMenu: { } menu } button)
