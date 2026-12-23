@@ -877,7 +877,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         _undoRedoService.Push(new UndoAction(
-            $"Remove '{page.DisplayName}'",
+            $"Delete '{page.DisplayName}'",
             () =>
             {
                 if (!Pages.Contains(page))
@@ -907,7 +907,7 @@ public sealed partial class MainViewModel : ObservableObject
                 }
             }));
 
-        StatusMessage = $"Removed page '{page.DisplayName}'.";
+        StatusMessage = $"Deleted page '{page.DisplayName}'. Press Ctrl+Z to undo.";
     }
 
     [RelayCommand(CanExecute = nameof(CanMoveLeft))]
@@ -1045,7 +1045,7 @@ public sealed partial class MainViewModel : ObservableObject
     private void ClearAllPages()
     {
         if (Pages.Count == 0) return;
-        if (!_dialogService.Confirm("Clear All Pages", $"Remove all {Pages.Count} scanned page(s) from the current session?"))
+        if (!_dialogService.Confirm("Delete All Pages", $"Delete all {Pages.Count} scanned page(s) from the current session?\n\nYou can undo this with Ctrl+Z."))
         {
             return;
         }
@@ -1056,7 +1056,7 @@ public sealed partial class MainViewModel : ObservableObject
         SelectedPage = null;
 
         _undoRedoService.Push(new UndoAction(
-            "Clear all pages",
+            "Delete all pages",
             () =>
             {
                 Pages.Clear();
@@ -1076,7 +1076,7 @@ public sealed partial class MainViewModel : ObservableObject
                 SelectedPage = null;
             }));
 
-        StatusMessage = "Cleared all pages from session.";
+        StatusMessage = "Deleted all pages from session. Press Ctrl+Z to undo.";
     }
 
     [RelayCommand]

@@ -333,115 +333,127 @@
                         Background="{DynamicResource PanelBackgroundBrush}"
                         BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="0,0,0,1"
-                        Padding="12,8">
+                        Padding="12,8,12,4">
                     <WrapPanel VerticalAlignment="Center">
-                        <!-- Undo / Redo -->
-                        <Button Style="{StaticResource ToolbarButtonStyle}"
-                                Command="{Binding UndoCommand}"
-                                Content="↶ Undo"
-                                ToolTip="{Binding UndoTooltip}"
-                                Margin="0,0,2,0"/>
-                        <Button Style="{StaticResource ToolbarButtonStyle}"
-                                Command="{Binding RedoCommand}"
-                                Content="↷ Redo"
-                                ToolTip="{Binding RedoTooltip}"
-                                Margin="0,0,8,0"/>
+                        <!-- HISTORY -->
+                        <Border Style="{StaticResource ToolbarGroupBorderStyle}">
+                            <StackPanel>
+                                <TextBlock Text="HISTORY" Style="{StaticResource ToolbarGroupCaptionStyle}"/>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Style="{StaticResource CompactToolbarButtonStyle}"
+                                            Command="{Binding UndoCommand}"
+                                            Content="↶ Undo"
+                                            ToolTip="{Binding UndoTooltip}"
+                                            Margin="0,0,2,0"/>
+                                    <Button Style="{StaticResource CompactToolbarButtonStyle}"
+                                            Command="{Binding RedoCommand}"
+                                            Content="↷ Redo"
+                                            ToolTip="{Binding RedoTooltip}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
 
-                        <Rectangle Width="1" Height="20" Fill="{DynamicResource BorderBrush}" Margin="0,0,8,0"/>
+                        <!-- TRANSFORM -->
+                        <Border Style="{StaticResource ToolbarGroupBorderStyle}">
+                            <StackPanel>
+                                <TextBlock Text="TRANSFORM" Style="{StaticResource ToolbarGroupCaptionStyle}"/>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Style="{StaticResource CompactToolbarButtonStyle}"
+                                            Command="{Binding RotateLeftCommand}"
+                                            Content="↺ Left"
+                                            ToolTip="Rotate 90° counter-clockwise (Shift+R)"
+                                            Margin="0,0,2,0"/>
+                                    <Button Style="{StaticResource CompactToolbarButtonStyle}"
+                                            Command="{Binding RotateRightCommand}"
+                                            Content="↻ Right"
+                                            ToolTip="Rotate 90° clockwise (R)"
+                                            Margin="0,0,2,0"/>
+                                    <Button Style="{StaticResource CompactToolbarButtonStyle}"
+                                            Command="{Binding FlipHorizontalCommand}"
+                                            Content="⇄ Flip H"
+                                            ToolTip="Flip page horizontally (non-destructive)"
+                                            Margin="0,0,2,0"/>
+                                    <Button Style="{StaticResource CompactToolbarButtonStyle}"
+                                            Command="{Binding FlipVerticalCommand}"
+                                            Content="⇅ Flip V"
+                                            ToolTip="Flip page vertically (non-destructive)"/>
 
-                        <!-- Rotate & Flip Controls -->
-                        <Button Style="{StaticResource ToolbarButtonStyle}"
-                                Command="{Binding RotateLeftCommand}"
-                                Content="↺ Rotate L"
-                                ToolTip="Rotate 90° counter-clockwise (Shift+R)"
-                                Margin="0,0,2,0"/>
-                        <Button Style="{StaticResource ToolbarButtonStyle}"
-                                Command="{Binding RotateRightCommand}"
-                                Content="↻ Rotate R"
-                                ToolTip="Rotate 90° clockwise (R)"
-                                Margin="0,0,2,0"/>
-                        <Button Style="{StaticResource ToolbarButtonStyle}"
-                                Command="{Binding FlipHorizontalCommand}"
-                                Content="⇄ Flip H"
-                                ToolTip="Flip page horizontally (non-destructive)"
-                                Margin="0,0,2,0"/>
-                        <Button Style="{StaticResource ToolbarButtonStyle}"
-                                Command="{Binding FlipVerticalCommand}"
-                                Content="⇅ Flip V"
-                                ToolTip="Flip page vertically (non-destructive)"
-                                Margin="0,0,8,0"/>
+                                    <Rectangle Width="1" Height="16" Fill="{DynamicResource BorderBrush}" Margin="4,0"/>
 
-                        <Rectangle Width="1" Height="20" Fill="{DynamicResource BorderBrush}" Margin="0,0,8,0"/>
+                                    <ToggleButton Style="{StaticResource CompactToolbarToggleButtonStyle}"
+                                                  IsChecked="{Binding IsCropMode, Mode=TwoWay}"
+                                                  IsEnabled="{Binding SelectedPage, Converter={StaticResource NotNullToBool}}"
+                                                  Content="✂ Crop"
+                                                  ToolTip="Toggle interactive non-destructive crop overlay"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
 
-                        <!-- Crop Toggle -->
-                        <ToggleButton Style="{StaticResource ToolbarToggleButtonStyle}"
-                                      IsChecked="{Binding IsCropMode, Mode=TwoWay}"
-                                      IsEnabled="{Binding SelectedPage, Converter={StaticResource NotNullToBool}}"
-                                      Content="✂ Crop"
-                                      ToolTip="Toggle interactive non-destructive crop overlay"
-                                      Margin="0,0,8,0"/>
+                        <!-- CLEANUP -->
+                        <Border Style="{StaticResource ToolbarGroupBorderStyle}">
+                            <StackPanel>
+                                <TextBlock Text="CLEANUP" Style="{StaticResource ToolbarGroupCaptionStyle}"/>
+                                <Border Style="{StaticResource SegmentedTrackBorderStyle}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ToggleButton Style="{StaticResource SegmentedToggleButtonStyle}"
+                                                      Content="None"
+                                                      IsEnabled="{Binding SelectedPage, Converter={StaticResource NotNullToBool}}"
+                                                      IsChecked="{Binding SelectedCleanup, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:CleanupFilter.None}, Mode=OneWay}"
+                                                      Command="{Binding SetCleanupCommand}"
+                                                      CommandParameter="{x:Static models:CleanupFilter.None}"
+                                                      Margin="0,0,1,0"/>
+                                        <ToggleButton Style="{StaticResource SegmentedToggleButtonStyle}"
+                                                      Content="Auto"
+                                                      IsEnabled="{Binding SelectedPage, Converter={StaticResource NotNullToBool}}"
+                                                      IsChecked="{Binding SelectedCleanup, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:CleanupFilter.AutoContrast}, Mode=OneWay}"
+                                                      Command="{Binding SetCleanupCommand}"
+                                                      CommandParameter="{x:Static models:CleanupFilter.AutoContrast}"
+                                                      ToolTip="Auto-contrast histogram stretch"
+                                                      Margin="0,0,1,0"/>
+                                        <ToggleButton Style="{StaticResource SegmentedToggleButtonStyle}"
+                                                      Content="Clean"
+                                                      IsEnabled="{Binding SelectedPage, Converter={StaticResource NotNullToBool}}"
+                                                      IsChecked="{Binding SelectedCleanup, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:CleanupFilter.DocumentClean}, Mode=OneWay}"
+                                                      Command="{Binding SetCleanupCommand}"
+                                                      CommandParameter="{x:Static models:CleanupFilter.DocumentClean}"
+                                                      ToolTip="Whiten paper background and sharpen ink"
+                                                      Margin="0,0,1,0"/>
+                                        <ToggleButton Style="{StaticResource SegmentedToggleButtonStyle}"
+                                                      Content="Gray"
+                                                      IsEnabled="{Binding SelectedPage, Converter={StaticResource NotNullToBool}}"
+                                                      IsChecked="{Binding SelectedCleanup, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:CleanupFilter.Grayscale}, Mode=OneWay}"
+                                                      Command="{Binding SetCleanupCommand}"
+                                                      CommandParameter="{x:Static models:CleanupFilter.Grayscale}"
+                                                      Margin="0,0,1,0"/>
+                                        <ToggleButton Style="{StaticResource SegmentedToggleButtonStyle}"
+                                                      Content="B&amp;W"
+                                                      IsEnabled="{Binding SelectedPage, Converter={StaticResource NotNullToBool}}"
+                                                      IsChecked="{Binding SelectedCleanup, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:CleanupFilter.BlackAndWhite}, Mode=OneWay}"
+                                                      Command="{Binding SetCleanupCommand}"
+                                                      CommandParameter="{x:Static models:CleanupFilter.BlackAndWhite}"
+                                                      ToolTip="Adaptive Otsu binary threshold"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
 
-                        <Rectangle Width="1" Height="20" Fill="{DynamicResource BorderBrush}" Margin="0,0,8,0"/>
-
-                        <!-- Cleanup Filter Chips -->
-                        <TextBlock Text="Cleanup:" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <ToggleButton Style="{StaticResource ToolbarToggleButtonStyle}"
-                                      Content="None"
-                                      IsEnabled="{Binding SelectedPage, Converter={StaticResource NotNullToBool}}"
-                                      IsChecked="{Binding SelectedCleanup, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:CleanupFilter.None}, Mode=OneWay}"
-                                      Command="{Binding SetCleanupCommand}"
-                                      CommandParameter="{x:Static models:CleanupFilter.None}"
-                                      Margin="0,0,2,0"/>
-                        <ToggleButton Style="{StaticResource ToolbarToggleButtonStyle}"
-                                      Content="Auto"
-                                      IsEnabled="{Binding SelectedPage, Converter={StaticResource NotNullToBool}}"
-                                      IsChecked="{Binding SelectedCleanup, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:CleanupFilter.AutoContrast}, Mode=OneWay}"
-                                      Command="{Binding SetCleanupCommand}"
-                                      CommandParameter="{x:Static models:CleanupFilter.AutoContrast}"
-                                      ToolTip="Auto-contrast histogram stretch"
-                                      Margin="0,0,2,0"/>
-                        <ToggleButton Style="{StaticResource ToolbarToggleButtonStyle}"
-                                      Content="Clean"
-                                      IsEnabled="{Binding SelectedPage, Converter={StaticResource NotNullToBool}}"
-                                      IsChecked="{Binding SelectedCleanup, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:CleanupFilter.DocumentClean}, Mode=OneWay}"
-                                      Command="{Binding SetCleanupCommand}"
-                                      CommandParameter="{x:Static models:CleanupFilter.DocumentClean}"
-                                      ToolTip="Whiten paper background and sharpen ink"
-                                      Margin="0,0,2,0"/>
-                        <ToggleButton Style="{StaticResource ToolbarToggleButtonStyle}"
-                                      Content="Gray"
-                                      IsEnabled="{Binding SelectedPage, Converter={StaticResource NotNullToBool}}"
-                                      IsChecked="{Binding SelectedCleanup, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:CleanupFilter.Grayscale}, Mode=OneWay}"
-                                      Command="{Binding SetCleanupCommand}"
-                                      CommandParameter="{x:Static models:CleanupFilter.Grayscale}"
-                                      Margin="0,0,2,0"/>
-                        <ToggleButton Style="{StaticResource ToolbarToggleButtonStyle}"
-                                      Content="B&amp;W"
-                                      IsEnabled="{Binding SelectedPage, Converter={StaticResource NotNullToBool}}"
-                                      IsChecked="{Binding SelectedCleanup, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:CleanupFilter.BlackAndWhite}, Mode=OneWay}"
-                                      Command="{Binding SetCleanupCommand}"
-                                      CommandParameter="{x:Static models:CleanupFilter.BlackAndWhite}"
-                                      ToolTip="Adaptive Otsu binary threshold"
-                                      Margin="0,0,8,0"/>
-
-                        <Rectangle Width="1" Height="20" Fill="{DynamicResource BorderBrush}" Margin="0,0,8,0"/>
-
-                        <!-- Compare / Reset -->
-                        <ToggleButton Style="{StaticResource ToolbarToggleButtonStyle}"
-                                      IsChecked="{Binding ShowOriginal, Mode=TwoWay}"
-                                      IsEnabled="{Binding SelectedPage, Converter={StaticResource NotNullToBool}}"
-                                      Content="Original"
-                                      ToolTip="Compare against the untouched original PNG on disk"
-                                      Margin="0,0,4,0"/>
-                        <Button Style="{StaticResource ToolbarButtonStyle}"
-                                Command="{Binding ResetAdjustmentsCommand}"
-                                Content="Reset"
-                                ToolTip="Clear all non-destructive adjustments on this page"
-                                Margin="0,0,4,0"/>
-                        <Button Style="{StaticResource ToolbarButtonStyle}"
-                                Command="{Binding ApplyAdjustmentsToAllCommand}"
-                                Content="Apply to All"
-                                ToolTip="Copy current cleanup, brightness, and contrast to all pages"/>
+                        <!-- ADJUSTMENTS -->
+                        <Border Style="{StaticResource ToolbarGroupBorderStyle}" Margin="0,0,0,4">
+                            <StackPanel>
+                                <TextBlock Text="ADJUSTMENTS" Style="{StaticResource ToolbarGroupCaptionStyle}"/>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Style="{StaticResource CompactToolbarButtonStyle}"
+                                            Command="{Binding ApplyAdjustmentsToAllCommand}"
+                                            Content="Apply to All"
+                                            ToolTip="Copy current cleanup, brightness, and contrast to all pages"
+                                            Margin="0,0,2,0"/>
+                                    <Button Style="{StaticResource CompactToolbarButtonStyle}"
+                                            Command="{Binding ResetAdjustmentsCommand}"
+                                            Content="Reset"
+                                            ToolTip="Clear all non-destructive adjustments on this page"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
                     </WrapPanel>
                 </Border>
 
@@ -453,47 +465,64 @@
                         Padding="14,7"
                         Visibility="{Binding SelectedPage, Converter={StaticResource NotNullToVis}}">
                     <Grid>
-                        <!-- Normal tone sliders & zoom bar -->
+                        <!-- Normal tone sliders & view controls -->
                         <Grid Visibility="{Binding IsCropMode, Converter={StaticResource InverseBoolToVis}}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="20"/>
+                                <ColumnDefinition Width="18"/>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="TONE"
+                                           Style="{StaticResource SectionLabelStyle}"
+                                           FontSize="9.5"
+                                           Margin="0,0,10,0"
+                                           VerticalAlignment="Center"/>
                                 <TextBlock Text="Brightness" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <Slider Width="150" Minimum="-60" Maximum="60" TickFrequency="1" Value="{Binding Brightness, Mode=TwoWay}"/>
+                                <Slider Width="130" Minimum="-60" Maximum="60" TickFrequency="1" Value="{Binding Brightness, Mode=TwoWay}"/>
                                 <TextBlock Text="{Binding Brightness, StringFormat={}{0:+0;-0;0}}" FontSize="11" Width="32" TextAlignment="Right" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
                             </StackPanel>
 
                             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="Contrast" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <Slider Width="150" Minimum="-60" Maximum="60" TickFrequency="1" Value="{Binding Contrast, Mode=TwoWay}"/>
+                                <Slider Width="130" Minimum="-60" Maximum="60" TickFrequency="1" Value="{Binding Contrast, Mode=TwoWay}"/>
                                 <TextBlock Text="{Binding Contrast, StringFormat={}{0:+0;-0;0}}" FontSize="11" Width="32" TextAlignment="Right" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
                             </StackPanel>
 
-                            <!-- Zoom controls -->
+                            <!-- View controls: Original compare + Zoom -->
                             <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Style="{StaticResource ToolbarButtonStyle}" Command="{Binding ZoomOutCommand}" Content="−" Padding="7,2" ToolTip="Zoom out"/>
-                                <TextBlock Text="{Binding ZoomLevel, Converter={StaticResource PercentFormat}}"
-                                           FontSize="11"
-                                           Width="42"
-                                           TextAlignment="Center"
-                                           Foreground="{DynamicResource TextSecondaryBrush}"
-                                           VerticalAlignment="Center"
-                                           Visibility="{Binding IsFitToView, Converter={StaticResource InverseBoolToVis}}"/>
-                                <TextBlock Text="Fit"
-                                           FontSize="11"
-                                           Width="42"
-                                           TextAlignment="Center"
-                                           Foreground="{DynamicResource TextSecondaryBrush}"
-                                           VerticalAlignment="Center"
-                                           Visibility="{Binding IsFitToView, Converter={StaticResource BoolToVis}}"/>
-                                <Button Style="{StaticResource ToolbarButtonStyle}" Command="{Binding ZoomInCommand}" Content="+" Padding="7,2" ToolTip="Zoom in"/>
-                                <Button Style="{StaticResource ToolbarButtonStyle}" Command="{Binding ZoomFitCommand}" Content="Fit" Padding="8,2" Margin="4,0,0,0" ToolTip="Fit page to preview pane"/>
+                                <ToggleButton Style="{StaticResource CompactToolbarToggleButtonStyle}"
+                                              IsChecked="{Binding ShowOriginal, Mode=TwoWay}"
+                                              IsEnabled="{Binding SelectedPage, Converter={StaticResource NotNullToBool}}"
+                                              Content="Original"
+                                              ToolTip="Compare against the untouched original PNG on disk"/>
+
+                                <Rectangle Width="1" Height="18" Fill="{DynamicResource BorderBrush}" Margin="8,0"/>
+
+                                <Border Style="{StaticResource SegmentedTrackBorderStyle}">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Style="{StaticResource CompactToolbarButtonStyle}" Command="{Binding ZoomOutCommand}" Content="−" Padding="7,2" ToolTip="Zoom out"/>
+                                        <TextBlock Text="{Binding ZoomLevel, Converter={StaticResource PercentFormat}}"
+                                                   FontSize="11"
+                                                   Width="42"
+                                                   TextAlignment="Center"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   VerticalAlignment="Center"
+                                                   Visibility="{Binding IsFitToView, Converter={StaticResource InverseBoolToVis}}"/>
+                                        <TextBlock Text="Fit"
+                                                   FontSize="11"
+                                                   Width="42"
+                                                   TextAlignment="Center"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   VerticalAlignment="Center"
+                                                   Visibility="{Binding IsFitToView, Converter={StaticResource BoolToVis}}"/>
+                                        <Button Style="{StaticResource CompactToolbarButtonStyle}" Command="{Binding ZoomInCommand}" Content="+" Padding="7,2" ToolTip="Zoom in"/>
+                                        <Button Style="{StaticResource CompactToolbarButtonStyle}" Command="{Binding ZoomFitCommand}" Content="Fit" Padding="8,2" Margin="2,0,0,0" ToolTip="Fit page to preview pane"/>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
                         </Grid>
 
@@ -598,7 +627,7 @@
                 BorderThickness="0,1,0,0">
             <Grid>
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="34"/>
+                    <RowDefinition Height="38"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
@@ -630,20 +659,30 @@
                                     Command="{Binding MovePageRightCommand}"
                                     Content="Move Right ▶"
                                     FontSize="11"
-                                    Padding="7,2"
-                                    Margin="0,0,8,0"/>
-                            <Button Style="{StaticResource DangerToolbarButtonStyle}"
-                                    Command="{Binding RemovePageCommand}"
-                                    Content="Remove Page"
-                                    FontSize="11"
-                                    Padding="7,2"
-                                    ToolTip="Remove selected page (Del)"
-                                    Margin="0,0,4,0"/>
-                            <Button Style="{StaticResource ToolbarButtonStyle}"
-                                    Command="{Binding ClearAllPagesCommand}"
-                                    Content="Clear All"
-                                    FontSize="11"
                                     Padding="7,2"/>
+
+                            <Rectangle Width="1" Height="18" Fill="{DynamicResource BorderBrush}" Margin="10,0"/>
+
+                            <Button Style="{StaticResource DangerSubtleButtonStyle}"
+                                    Command="{Binding RemovePageCommand}"
+                                    ToolTip="Delete selected page (Del)"
+                                    Margin="0,0,8,0">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="M 3 5 L 13 5 M 6 5 L 6 3 L 10 3 L 10 5 M 4.5 5 L 5 13 L 11 13 L 11.5 5 M 7 7.5 L 7 11 M 9 7.5 L 9 11"
+                                          Stroke="{DynamicResource DangerBrush}"
+                                          StrokeThickness="1.35"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          Stretch="Uniform"
+                                          Width="12" Height="12"
+                                          Margin="0,0,5,0"/>
+                                    <TextBlock Text="Delete Page" Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource DangerPrimaryButtonStyle}"
+                                    Command="{Binding ClearAllPagesCommand}"
+                                    Content="Delete All"
+                                    ToolTip="Delete all pages from the current session"/>
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -832,7 +871,7 @@
                              VerticalAlignment="Center"/>
 
                 <TextBlock Grid.Column="2"
-                           Text="Ctrl+Z/Y: Undo/Redo  ·  R: Rotate  ·  Del: Remove  ·  Ctrl+S: Export PDF"
+                           Text="Ctrl+Z/Y: Undo/Redo  ·  R: Rotate  ·  Del: Delete  ·  Ctrl+S: Export PDF"
                            FontSize="10.5"
                            Foreground="{DynamicResource TextMutedBrush}"
                            VerticalAlignment="Center"

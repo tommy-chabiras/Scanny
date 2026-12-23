@@ -17,6 +17,11 @@
     <Color x:Key="AccentHoverColor">#1D4ED8</Color>
     <Color x:Key="AccentSubtleColor">#E0ECFF</Color>
     <Color x:Key="DangerColor">#DC2626</Color>
+    <Color x:Key="DangerHoverColor">#B91C1C</Color>
+    <Color x:Key="DangerPressedColor">#991B1B</Color>
+    <Color x:Key="DangerSubtleColor">#FEF2F2</Color>
+    <Color x:Key="DangerBorderColor">#FCA5A5</Color>
+    <Color x:Key="ToolbarGroupBackgroundColor">#F3F5F8</Color>
     <Color x:Key="SuccessColor">#059669</Color>
     <Color x:Key="PaperShadowColor">#33000000</Color>
     <Color x:Key="ThumbnailWellBackgroundColor">#D8DEE9</Color>
@@ -38,6 +43,11 @@
     <SolidColorBrush x:Key="AccentHoverBrush" Color="{StaticResource AccentHoverColor}"/>
     <SolidColorBrush x:Key="AccentSubtleBrush" Color="{StaticResource AccentSubtleColor}"/>
     <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}"/>
+    <SolidColorBrush x:Key="DangerHoverBrush" Color="{StaticResource DangerHoverColor}"/>
+    <SolidColorBrush x:Key="DangerPressedBrush" Color="{StaticResource DangerPressedColor}"/>
+    <SolidColorBrush x:Key="DangerSubtleBrush" Color="{StaticResource DangerSubtleColor}"/>
+    <SolidColorBrush x:Key="DangerBorderBrush" Color="{StaticResource DangerBorderColor}"/>
+    <SolidColorBrush x:Key="ToolbarGroupBackgroundBrush" Color="{StaticResource ToolbarGroupBackgroundColor}"/>
     <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}"/>
     <SolidColorBrush x:Key="BadgeTextBrush" Color="#1D4ED8"/>
     <SolidColorBrush x:Key="PrimaryTextOnAccentBrush" Color="#FFFFFF"/>
