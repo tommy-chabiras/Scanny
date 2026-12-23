@@ -67,6 +67,8 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RotateLeftCommand))]
     [NotifyCanExecuteChangedFor(nameof(RotateRightCommand))]
+    [NotifyCanExecuteChangedFor(nameof(FlipHorizontalCommand))]
+    [NotifyCanExecuteChangedFor(nameof(FlipVerticalCommand))]
     [NotifyCanExecuteChangedFor(nameof(ToggleCropModeCommand))]
     [NotifyCanExecuteChangedFor(nameof(ResetCropCommand))]
     [NotifyCanExecuteChangedFor(nameof(ResetAdjustmentsCommand))]
@@ -360,12 +362,20 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnIsCropModeChanged(bool value)
     {
-        if (SelectedPage is null) return;
+        if (SelectedPage is null)
+        {
+            PendingCrop = CropRect.Full;
+            return;
+        }
         if (value)
         {
             ShowOriginal = false;
             PendingCrop = SelectedPage.Model.Adjustments.Crop;
             StatusMessage = "Crop mode active — drag the frame or handles, then press Apply Crop (or Esc to cancel).";
+        }
+        else
+        {
+            PendingCrop = SelectedPage.Model.Adjustments.Crop;
         }
         _ = RenderPreviewAsync(SelectedPage);
     }
@@ -543,27 +553,64 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(CanEditSelectedPage))]
-    private void RotateLeft() => RotateSelected(-90);
+    private void RotateLeft() => RotatePage(SelectedPage, -90);
 
     [RelayCommand(CanExecute = nameof(CanEditSelectedPage))]
-    private void RotateRight() => RotateSelected(90);
+    private void RotateRight() => RotatePage(SelectedPage, 90);
 
-    private void RotateSelected(int deltaDegrees)
+    [RelayCommand(CanExecute = nameof(CanEditSelectedPage))]
+    private void FlipHorizontal() => ToggleFlipPage(SelectedPage, horizontal: true);
+
+    [RelayCommand(CanExecute = nameof(CanEditSelectedPage))]
+    private void FlipVertical() => ToggleFlipPage(SelectedPage, horizontal: false);
+
+    [RelayCommand]
+    private void RotatePageLeft(PageItemViewModel? page) => RotatePage(page, -90);
+
+    [RelayCommand]
+    private void RotatePageRight(PageItemViewModel? page) => RotatePage(page, 90);
+
+    [RelayCommand]
+    private void FlipPageHorizontal(PageItemViewModel? page) => ToggleFlipPage(page, horizontal: true);
+
+    [RelayCommand]
+    private void FlipPageVertical(PageItemViewModel? page) => ToggleFlipPage(page, horizontal: false);
+
+    private void RotatePage(PageItemViewModel? page, int deltaDegrees)
     {
-        if (SelectedPage is null) return;
-        var current = SelectedPage.Model.Adjustments.RotationDegrees;
+        if (page is null) return;
+        var current = page.Model.Adjustments.RotationDegrees;
         var next = PageAdjustments.NormalizeRotation(current + deltaDegrees);
-        SelectedPage.Model.Adjustments.RotationDegrees = next;
+        page.Model.Adjustments.RotationDegrees = next;
 
-        if (IsCropMode)
+        if (page == SelectedPage && IsCropMode)
         {
             // Keep crop intuitive when rotating inside crop mode by resetting to full frame
-            SelectedPage.Model.Adjustments.Crop = CropRect.Full;
+            page.Model.Adjustments.Crop = CropRect.Full;
             PendingCrop = CropRect.Full;
         }
 
-        PersistAndRefresh(SelectedPage);
-        StatusMessage = $"Rotated page {SelectedPage.PageNumber} to {next}° (non-destructive).";
+        PersistAndRefresh(page);
+        StatusMessage = $"Rotated page {page.PageNumber} to {next}° (non-destructive).";
+    }
+
+    private void ToggleFlipPage(PageItemViewModel? page, bool horizontal)
+    {
+        if (page is null) return;
+        if (horizontal)
+        {
+            page.Model.Adjustments.FlipHorizontal = !page.Model.Adjustments.FlipHorizontal;
+        }
+        else
+        {
+            page.Model.Adjustments.FlipVertical = !page.Model.Adjustments.FlipVertical;
+        }
+
+        PersistAndRefresh(page);
+        var state = horizontal
+            ? (page.Model.Adjustments.FlipHorizontal ? "flipped horizontally" : "unflipped horizontally")
+            : (page.Model.Adjustments.FlipVertical ? "flipped vertically" : "unflipped vertically");
+        StatusMessage = $"Page {page.PageNumber} {state} (non-destructive).";
     }
 
     [RelayCommand(CanExecute = nameof(CanEditSelectedPage))]
@@ -588,6 +635,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void CancelCrop()
     {
+        PendingCrop = SelectedPage?.Model.Adjustments.Crop ?? CropRect.Full;
         if (!IsCropMode) return;
         IsCropMode = false;
         StatusMessage = "Crop cancelled.";
@@ -612,28 +660,35 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(CanEditSelectedPage))]
-    private void ResetAdjustments()
+    private void ResetAdjustments() => ResetPageAdjustments(SelectedPage);
+
+    [RelayCommand]
+    private void ResetPageAdjustments(PageItemViewModel? page)
     {
-        if (SelectedPage is null) return;
-        SelectedPage.Model.Adjustments.Reset();
-        IsCropMode = false;
-        ShowOriginal = false;
+        if (page is null) return;
+        page.Model.Adjustments.Reset();
 
-        _suppressAdjustmentUpdates = true;
-        try
+        if (page == SelectedPage)
         {
-            SelectedCleanup = CleanupFilter.None;
-            Brightness = 0;
-            Contrast = 0;
-            PendingCrop = CropRect.Full;
-        }
-        finally
-        {
-            _suppressAdjustmentUpdates = false;
+            IsCropMode = false;
+            ShowOriginal = false;
+
+            _suppressAdjustmentUpdates = true;
+            try
+            {
+                SelectedCleanup = CleanupFilter.None;
+                Brightness = 0;
+                Contrast = 0;
+                PendingCrop = CropRect.Full;
+            }
+            finally
+            {
+                _suppressAdjustmentUpdates = false;
+            }
         }
 
-        PersistAndRefresh(SelectedPage);
-        StatusMessage = $"Reset all adjustments for page {SelectedPage.PageNumber} to original PNG.";
+        PersistAndRefresh(page);
+        StatusMessage = $"Reset all adjustments for page {page.PageNumber} to original PNG.";
     }
 
     [RelayCommand(CanExecute = nameof(CanEditSelectedPage))]
@@ -655,50 +710,73 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(CanEditSelectedPage))]
-    private void RemovePage()
-    {
-        if (SelectedPage is null) return;
-        var index = Pages.IndexOf(SelectedPage);
-        var toRemove = SelectedPage;
+    private void RemovePage() => RemoveSpecificPage(SelectedPage);
 
-        Pages.Remove(toRemove);
-        _sessionStorage.RemovePageFiles(toRemove.Model);
+    [RelayCommand]
+    private void RemoveSpecificPage(PageItemViewModel? page)
+    {
+        if (page is null) return;
+        var index = Pages.IndexOf(page);
+        if (index < 0) return;
+
+        var wasSelected = ReferenceEquals(page, SelectedPage);
+        Pages.Remove(page);
+        _sessionStorage.RemovePageFiles(page.Model);
 
         if (Pages.Count == 0)
         {
             SelectedPage = null;
         }
-        else
+        else if (wasSelected)
         {
             var nextIndex = Math.Clamp(index, 0, Pages.Count - 1);
             SelectedPage = Pages[nextIndex];
         }
 
-        StatusMessage = $"Removed page '{toRemove.DisplayName}'.";
+        StatusMessage = $"Removed page '{page.DisplayName}'.";
     }
 
     [RelayCommand(CanExecute = nameof(CanMoveLeft))]
-    private void MovePageLeft()
+    private void MovePageLeft() => MoveSpecificPageLeft(SelectedPage);
+
+    [RelayCommand(CanExecute = nameof(CanMoveRight))]
+    private void MovePageRight() => MoveSpecificPageRight(SelectedPage);
+
+    [RelayCommand]
+    private void MoveSpecificPageLeft(PageItemViewModel? page)
     {
-        if (SelectedPage is null) return;
-        var idx = Pages.IndexOf(SelectedPage);
+        if (page is null) return;
+        var idx = Pages.IndexOf(page);
         if (idx <= 0) return;
         Pages.Move(idx, idx - 1);
         MovePageLeftCommand.NotifyCanExecuteChanged();
         MovePageRightCommand.NotifyCanExecuteChanged();
-        StatusMessage = $"Moved page to position {idx}.";
+        StatusMessage = $"Moved page '{page.DisplayName}' to position {idx}.";
     }
 
-    [RelayCommand(CanExecute = nameof(CanMoveRight))]
-    private void MovePageRight()
+    [RelayCommand]
+    private void MoveSpecificPageRight(PageItemViewModel? page)
     {
-        if (SelectedPage is null) return;
-        var idx = Pages.IndexOf(SelectedPage);
+        if (page is null) return;
+        var idx = Pages.IndexOf(page);
         if (idx < 0 || idx >= Pages.Count - 1) return;
         Pages.Move(idx, idx + 1);
         MovePageLeftCommand.NotifyCanExecuteChanged();
         MovePageRightCommand.NotifyCanExecuteChanged();
-        StatusMessage = $"Moved page to position {idx + 2}.";
+        StatusMessage = $"Moved page '{page.DisplayName}' to position {idx + 2}.";
+    }
+
+    public void MovePage(PageItemViewModel source, PageItemViewModel target)
+    {
+        if (ReferenceEquals(source, target)) return;
+        var oldIndex = Pages.IndexOf(source);
+        var newIndex = Pages.IndexOf(target);
+        if (oldIndex < 0 || newIndex < 0 || oldIndex == newIndex) return;
+
+        Pages.Move(oldIndex, newIndex);
+        MovePageLeftCommand.NotifyCanExecuteChanged();
+        MovePageRightCommand.NotifyCanExecuteChanged();
+        StatusMessage = $"Moved page '{source.DisplayName}' to position {newIndex + 1}.";
     }
 
     [RelayCommand(CanExecute = nameof(HasPages))]
@@ -743,6 +821,31 @@ public sealed partial class MainViewModel : ObservableObject
             _suppressPresetSync = false;
         }
         StatusMessage = $"Saved custom preset '{name}'.";
+    }
+
+    [RelayCommand]
+    private void DeletePreset(ScanPreset? preset)
+    {
+        if (preset is null || !preset.IsCustom) return;
+        if (!_presetService.DeleteCustomPreset(preset.Id)) return;
+
+        var wasSelected = ReferenceEquals(SelectedPreset, preset);
+        Presets.Remove(preset);
+
+        if (wasSelected)
+        {
+            _suppressPresetSync = true;
+            try
+            {
+                SelectedPreset = Presets.FirstOrDefault();
+            }
+            finally
+            {
+                _suppressPresetSync = false;
+            }
+        }
+
+        StatusMessage = $"Deleted custom preset '{preset.Name}'.";
     }
 
     [RelayCommand(CanExecute = nameof(CanExport))]
@@ -848,8 +951,11 @@ public sealed partial class MainViewModel : ObservableObject
     {
         _sessionStorage.SaveMetadata(page.Model);
         page.RefreshMetadata(page.PageNumber);
-        UpdateActivePageLabels(page);
-        _ = RenderPreviewAsync(page);
+        if (page == SelectedPage)
+        {
+            UpdateActivePageLabels(page);
+            _ = RenderPreviewAsync(page);
+        }
         _ = RenderThumbnailAsync(page);
     }
 
@@ -858,7 +964,11 @@ public sealed partial class MainViewModel : ObservableObject
         var adj = page.Model.Adjustments;
         var rot = PageAdjustments.NormalizeRotation(adj.RotationDegrees);
         var cropTag = adj.Crop.IsFull ? "Full" : "Cropped";
-        ActivePageSummary = $"Page {page.PageNumber} of {Pages.Count}  ·  {page.Dpi} DPI  ·  {rot}°  ·  {cropTag}";
+        var flipParts = new List<string>(2);
+        if (adj.FlipHorizontal) flipParts.Add("Flip H");
+        if (adj.FlipVertical) flipParts.Add("Flip V");
+        var flipTag = flipParts.Count > 0 ? $"  ·  {string.Join("/", flipParts)}" : string.Empty;
+        ActivePageSummary = $"Page {page.PageNumber} of {Pages.Count}  ·  {page.Dpi} DPI  ·  {rot}°{flipTag}  ·  {cropTag}";
         OriginalFileLabel = Path.GetFileName(page.OriginalFilePath);
         ActivePageHasAdjustments = !adj.IsDefault;
     }

@@ -22,8 +22,9 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="54"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*" MinHeight="260"/>
+            <RowDefinition Height="5"/>
+            <RowDefinition Height="204" MinHeight="170" MaxHeight="360"/>
             <RowDefinition Height="28"/>
         </Grid.RowDefinitions>
 
@@ -110,11 +111,12 @@
             </Grid>
         </Border>
 
-        <!-- MAIN 2-COLUMN WORKSPACE (LEFT SETTINGS + CENTER PREVIEW) -->
+        <!-- MAIN 2-COLUMN WORKSPACE (LEFT SETTINGS + SPLITTER + CENTER PREVIEW) -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="292"/>
-                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="292" MinWidth="240" MaxWidth="460"/>
+                <ColumnDefinition Width="5"/>
+                <ColumnDefinition Width="*" MinWidth="480"/>
             </Grid.ColumnDefinitions>
 
             <!-- PANE 1: LEFT SCAN SETTINGS & PRESETS PANEL -->
@@ -175,10 +177,25 @@
                                      views:ScrollBubbling.BubbleMouseWheel="True">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
-                                        <StackPanel>
-                                            <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold"/>
-                                            <TextBlock Text="{Binding Description}" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0"/>
-                                        </StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding Description}" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                            <Button Grid.Column="1"
+                                                    Style="{StaticResource PresetDeleteButtonStyle}"
+                                                    Content="×"
+                                                    Margin="6,0,0,0"
+                                                    VerticalAlignment="Center"
+                                                    ToolTip="Delete custom preset"
+                                                    Visibility="{Binding IsCustom, Converter={StaticResource BoolToVis}}"
+                                                    Command="{Binding DataContext.DeletePresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding}"/>
+                                        </Grid>
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>
@@ -293,8 +310,18 @@
                 </Grid>
             </Border>
 
+            <!-- VERTICAL RESIZE SPLITTER -->
+            <GridSplitter Grid.Column="1"
+                          Style="{StaticResource ModernGridSplitterStyle}"
+                          Width="5"
+                          HorizontalAlignment="Stretch"
+                          VerticalAlignment="Stretch"
+                          ResizeDirection="Columns"
+                          ResizeBehavior="PreviousAndNext"
+                          Cursor="SizeWE"/>
+
             <!-- PANE 2: CENTER HIGH-RES PREVIEW + ROTATE/CROP/CLEANUP TOOLBAR -->
-            <Grid Grid.Column="1" Background="{DynamicResource CanvasBackgroundBrush}">
+            <Grid Grid.Column="2" Background="{DynamicResource CanvasBackgroundBrush}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
@@ -308,7 +335,7 @@
                         BorderThickness="0,0,0,1"
                         Padding="12,8">
                     <WrapPanel VerticalAlignment="Center">
-                        <!-- Rotate Controls -->
+                        <!-- Rotate & Flip Controls -->
                         <Button Style="{StaticResource ToolbarButtonStyle}"
                                 Command="{Binding RotateLeftCommand}"
                                 Content="↺ Rotate L"
@@ -318,6 +345,16 @@
                                 Command="{Binding RotateRightCommand}"
                                 Content="↻ Rotate R"
                                 ToolTip="Rotate 90° clockwise (R)"
+                                Margin="0,0,2,0"/>
+                        <Button Style="{StaticResource ToolbarButtonStyle}"
+                                Command="{Binding FlipHorizontalCommand}"
+                                Content="⇄ Flip H"
+                                ToolTip="Flip page horizontally (non-destructive)"
+                                Margin="0,0,2,0"/>
+                        <Button Style="{StaticResource ToolbarButtonStyle}"
+                                Command="{Binding FlipVerticalCommand}"
+                                Content="⇅ Flip V"
+                                ToolTip="Flip page vertically (non-destructive)"
                                 Margin="0,0,8,0"/>
 
                         <Rectangle Width="1" Height="20" Fill="{DynamicResource BorderBrush}" Margin="0,0,8,0"/>
@@ -414,13 +451,13 @@
 
                             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="Brightness" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <Slider Width="115" Minimum="-60" Maximum="60" Value="{Binding Brightness, Mode=TwoWay}"/>
+                                <Slider Width="150" Minimum="-60" Maximum="60" TickFrequency="1" Value="{Binding Brightness, Mode=TwoWay}"/>
                                 <TextBlock Text="{Binding Brightness, StringFormat={}{0:+0;-0;0}}" FontSize="11" Width="32" TextAlignment="Right" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
                             </StackPanel>
 
                             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="Contrast" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <Slider Width="115" Minimum="-60" Maximum="60" Value="{Binding Contrast, Mode=TwoWay}"/>
+                                <Slider Width="150" Minimum="-60" Maximum="60" TickFrequency="1" Value="{Binding Contrast, Mode=TwoWay}"/>
                                 <TextBlock Text="{Binding Contrast, StringFormat={}{0:+0;-0;0}}" FontSize="11" Width="32" TextAlignment="Right" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
                             </StackPanel>
 
@@ -530,9 +567,18 @@
             </Grid>
         </Grid>
 
+        <!-- HORIZONTAL RESIZE SPLITTER -->
+        <GridSplitter Grid.Row="2"
+                      Style="{StaticResource ModernGridSplitterStyle}"
+                      Height="5"
+                      HorizontalAlignment="Stretch"
+                      VerticalAlignment="Stretch"
+                      ResizeDirection="Rows"
+                      ResizeBehavior="PreviousAndNext"
+                      Cursor="SizeNS"/>
+
         <!-- PANE 3: BOTTOM MULTI-PAGE THUMBNAIL STRIP -->
-        <Border Grid.Row="2"
-                Height="178"
+        <Border Grid.Row="3"
                 Background="{DynamicResource PanelBackgroundBrush}"
                 BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="0,1,0,0">
@@ -597,12 +643,19 @@
                                VerticalAlignment="Center"
                                Visibility="{Binding PageCount, Converter={StaticResource ZeroToVis}}"/>
 
-                    <ListBox ItemsSource="{Binding Pages}"
+                    <ListBox x:Name="PagesListBox"
+                             ItemsSource="{Binding Pages}"
                              SelectedItem="{Binding SelectedPage}"
                              ItemContainerStyle="{StaticResource ThumbnailItemStyle}"
                              Background="Transparent"
                              BorderThickness="0"
                              Padding="14,10"
+                             AllowDrop="True"
+                             PreviewMouseLeftButtonDown="OnPagesListPreviewMouseLeftButtonDown"
+                             PreviewMouseMove="OnPagesListPreviewMouseMove"
+                             PreviewMouseLeftButtonUp="OnPagesListPreviewMouseLeftButtonUp"
+                             PreviewDragOver="OnPagesListPreviewDragOver"
+                             Drop="OnPagesListDrop"
                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
                              ScrollViewer.VerticalScrollBarVisibility="Disabled"
                              Visibility="{Binding PageCount, Converter={StaticResource NonZeroToVis}}">
@@ -613,9 +666,9 @@
                         </ListBox.ItemsPanel>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Grid>
+                                <Grid ToolTip="{Binding DisplayName}">
                                     <Grid.RowDefinitions>
-                                        <RowDefinition Height="94"/>
+                                        <RowDefinition Height="*"/>
                                         <RowDefinition Height="Auto"/>
                                     </Grid.RowDefinitions>
 
@@ -625,14 +678,70 @@
                                                    Stretch="Uniform"
                                                    RenderOptions.BitmapScalingMode="HighQuality"/>
 
-                                            <!-- Page number pill -->
+                                            <!-- Page number pill (top-left) -->
                                             <Border HorizontalAlignment="Left" VerticalAlignment="Top"
                                                     Margin="3" Padding="5,1" CornerRadius="3"
                                                     Background="#CC111827">
                                                 <TextBlock Text="{Binding PageNumber}" FontSize="10" FontWeight="SemiBold" Foreground="#FFFFFF"/>
                                             </Border>
 
-                                            <!-- Adjustment badge -->
+                                            <!-- 3-dot page actions menu button (top-right) -->
+                                            <Button HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                    Margin="3"
+                                                    Style="{StaticResource ThumbnailMenuButtonStyle}"
+                                                    ToolTip="Page actions"
+                                                    Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    Click="OnPageMenuButtonClick">
+                                                <TextBlock Text="⋮" FontSize="13" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,-1,0,0"/>
+                                                <Button.ContextMenu>
+                                                    <ContextMenu>
+                                                        <MenuItem Header="Rotate Right (90°)"
+                                                                  Command="{Binding PlacementTarget.Tag.RotatePageRightCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                        <MenuItem Header="Rotate Left (90°)"
+                                                                  Command="{Binding PlacementTarget.Tag.RotatePageLeftCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                        <MenuItem Header="Flip Horizontal"
+                                                                  Command="{Binding PlacementTarget.Tag.FlipPageHorizontalCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                        <MenuItem Header="Flip Vertical"
+                                                                  Command="{Binding PlacementTarget.Tag.FlipPageVerticalCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                        <Separator/>
+                                                        <MenuItem Header="Move Left"
+                                                                  Command="{Binding PlacementTarget.Tag.MoveSpecificPageLeftCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                        <MenuItem Header="Move Right"
+                                                                  Command="{Binding PlacementTarget.Tag.MoveSpecificPageRightCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                        <Separator/>
+                                                        <MenuItem Header="Reset Adjustments"
+                                                                  Command="{Binding PlacementTarget.Tag.ResetPageAdjustmentsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                        <MenuItem Header="Delete Page"
+                                                                  Command="{Binding PlacementTarget.Tag.RemoveSpecificPageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                    </ContextMenu>
+                                                </Button.ContextMenu>
+                                            </Button>
+
+                                            <!-- Red square trash delete button (bottom-left) -->
+                                            <Button HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                                                    Margin="3"
+                                                    Style="{StaticResource ThumbnailTrashButtonStyle}"
+                                                    ToolTip="Delete this page"
+                                                    Command="{Binding DataContext.RemoveSpecificPageCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding}">
+                                                <Path Data="M 3 5 L 13 5 M 6 5 L 6 3 L 10 3 L 10 5 M 4.5 5 L 5 13 L 11 13 L 11.5 5 M 7 7.5 L 7 11 M 9 7.5 L 9 11"
+                                                      Stroke="#FFFFFF"
+                                                      StrokeThickness="1.35"
+                                                      StrokeStartLineCap="Round"
+                                                      StrokeEndLineCap="Round"
+                                                      Stretch="Uniform"
+                                                      Width="12" Height="12"/>
+                                            </Button>
+
+                                            <!-- Adjustment badge (bottom-right) -->
                                             <Border HorizontalAlignment="Right" VerticalAlignment="Bottom"
                                                     Margin="3" Padding="4,1" CornerRadius="3"
                                                     Background="#D92563EB"
@@ -644,10 +753,11 @@
 
                                     <TextBlock Grid.Row="1"
                                                Text="{Binding DisplayName}"
-                                               FontSize="10.5"
+                                               FontSize="11"
+                                               LineHeight="15"
                                                TextTrimming="CharacterEllipsis"
                                                HorizontalAlignment="Center"
-                                               Margin="0,5,0,0"
+                                               Margin="0,6,0,0"
                                                Foreground="{DynamicResource TextSecondaryBrush}"/>
                                 </Grid>
                             </DataTemplate>
@@ -658,7 +768,7 @@
         </Border>
 
         <!-- STATUS BAR -->
-        <Border Grid.Row="3"
+        <Border Grid.Row="4"
                 Background="{DynamicResource HeaderBackgroundBrush}"
                 BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="0,1,0,0"
