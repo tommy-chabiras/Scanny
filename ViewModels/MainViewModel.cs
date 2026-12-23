@@ -17,6 +17,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly IScannerService _scannerService;
     private readonly IImageProcessor _imageProcessor;
     private readonly IPdfExportService _pdfExportService;
+    private readonly IImageExportService _imageExportService;
     private readonly IPresetService _presetService;
     private readonly ISessionStorage _sessionStorage;
     private readonly IDialogService _dialogService;
@@ -77,6 +78,11 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(MovePageLeftCommand))]
     [NotifyCanExecuteChangedFor(nameof(MovePageRightCommand))]
     [NotifyCanExecuteChangedFor(nameof(ApplyAdjustmentsToAllCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExportCurrentPageAsPdfCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExportCurrentPageAsPngCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExportCurrentPageAsJpegCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExportCurrentPageAsTiffCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExportCurrentPageAsBmpCommand))]
     private PageItemViewModel? _selectedPage;
 
     [ObservableProperty]
@@ -117,9 +123,18 @@ public sealed partial class MainViewModel : ObservableObject
 
     // Global status / export / theme
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanExportAny))]
     [NotifyCanExecuteChangedFor(nameof(ScanCommand))]
     [NotifyCanExecuteChangedFor(nameof(AddSamplePageCommand))]
     [NotifyCanExecuteChangedFor(nameof(ExportPdfCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExportAllAsTiffCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExportAllAsPngCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExportAllAsJpegCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExportCurrentPageAsPdfCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExportCurrentPageAsPngCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExportCurrentPageAsJpegCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExportCurrentPageAsTiffCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExportCurrentPageAsBmpCommand))]
     [NotifyCanExecuteChangedFor(nameof(RefreshScannersCommand))]
     private bool _isBusy;
 
@@ -137,6 +152,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     public bool HasPages => Pages.Count > 0;
     public int PageCount => Pages.Count;
+    public bool CanExportAny => !IsBusy && Pages.Count > 0;
 
     public string ExportButtonText => Pages.Count switch
     {
@@ -157,6 +173,7 @@ public sealed partial class MainViewModel : ObservableObject
         IScannerService scannerService,
         IImageProcessor imageProcessor,
         IPdfExportService pdfExportService,
+        IImageExportService imageExportService,
         IPresetService presetService,
         ISessionStorage sessionStorage,
         IDialogService dialogService,
@@ -166,6 +183,7 @@ public sealed partial class MainViewModel : ObservableObject
         _scannerService = scannerService ?? throw new ArgumentNullException(nameof(scannerService));
         _imageProcessor = imageProcessor ?? throw new ArgumentNullException(nameof(imageProcessor));
         _pdfExportService = pdfExportService ?? throw new ArgumentNullException(nameof(pdfExportService));
+        _imageExportService = imageExportService ?? throw new ArgumentNullException(nameof(imageExportService));
         _presetService = presetService ?? throw new ArgumentNullException(nameof(presetService));
         _sessionStorage = sessionStorage ?? throw new ArgumentNullException(nameof(sessionStorage));
         _dialogService = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
@@ -195,8 +213,17 @@ public sealed partial class MainViewModel : ObservableObject
             RenumberPages();
             OnPropertyChanged(nameof(HasPages));
             OnPropertyChanged(nameof(PageCount));
+            OnPropertyChanged(nameof(CanExportAny));
             OnPropertyChanged(nameof(ExportButtonText));
             ExportPdfCommand.NotifyCanExecuteChanged();
+            ExportAllAsTiffCommand.NotifyCanExecuteChanged();
+            ExportAllAsPngCommand.NotifyCanExecuteChanged();
+            ExportAllAsJpegCommand.NotifyCanExecuteChanged();
+            ExportCurrentPageAsPdfCommand.NotifyCanExecuteChanged();
+            ExportCurrentPageAsPngCommand.NotifyCanExecuteChanged();
+            ExportCurrentPageAsJpegCommand.NotifyCanExecuteChanged();
+            ExportCurrentPageAsTiffCommand.NotifyCanExecuteChanged();
+            ExportCurrentPageAsBmpCommand.NotifyCanExecuteChanged();
             ClearAllPagesCommand.NotifyCanExecuteChanged();
             MovePageLeftCommand.NotifyCanExecuteChanged();
             MovePageRightCommand.NotifyCanExecuteChanged();
@@ -240,7 +267,7 @@ public sealed partial class MainViewModel : ObservableObject
         catch (Exception ex)
         {
             StatusMessage = $"Initialization error: {ex.Message}";
-            _dialogService.ShowError("BetterScan Initialization", ex.Message);
+            _dialogService.ShowError("Scanny Initialization", ex.Message);
         }
     }
 
@@ -376,7 +403,7 @@ public sealed partial class MainViewModel : ObservableObject
         _ = RenderPreviewAsync(SelectedPage);
         StatusMessage = value
             ? "Viewing unaltered original PNG from disk."
-            : "Viewing live non-destructive preview.";
+            : "Viewing live preview.";
     }
 
     partial void OnIsCropModeChanged(bool value)
@@ -435,6 +462,7 @@ public sealed partial class MainViewModel : ObservableObject
     private bool CanRunScanOrImport() => !IsBusy;
     private bool CanEditSelectedPage() => SelectedPage is not null;
     private bool CanExport() => !IsBusy && Pages.Count > 0;
+    private bool CanExportCurrentPage() => !IsBusy && SelectedPage is not null;
     private bool CanMoveLeft() => SelectedPage is not null && Pages.IndexOf(SelectedPage) > 0;
     private bool CanMoveRight() => SelectedPage is not null && Pages.IndexOf(SelectedPage) < Pages.Count - 1;
     private bool CanUndo() => _undoRedoService.CanUndo;
@@ -685,7 +713,7 @@ public sealed partial class MainViewModel : ObservableObject
         var after = page.Model.Adjustments.Clone();
         PersistAndRefresh(page);
         PushAdjustmentUndo(page, deltaDegrees > 0 ? "Rotate right" : "Rotate left", before, after);
-        StatusMessage = $"Rotated page {page.PageNumber} to {next}° (non-destructive).";
+        StatusMessage = $"Rotated page {page.PageNumber} to {next}°.";
     }
 
     private void ToggleFlipPage(PageItemViewModel? page, bool horizontal)
@@ -707,7 +735,7 @@ public sealed partial class MainViewModel : ObservableObject
         var state = horizontal
             ? (page.Model.Adjustments.FlipHorizontal ? "flipped horizontally" : "unflipped horizontally")
             : (page.Model.Adjustments.FlipVertical ? "flipped vertically" : "unflipped vertically");
-        StatusMessage = $"Page {page.PageNumber} {state} (non-destructive).";
+        StatusMessage = $"Page {page.PageNumber} {state}.";
     }
 
     [RelayCommand(CanExecute = nameof(CanEditSelectedPage))]
@@ -733,7 +761,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         StatusMessage = page.Model.Adjustments.Crop.IsFull
             ? "Crop cleared (showing full page)."
-            : $"Applied crop to page {page.PageNumber} (non-destructive).";
+            : $"Applied crop to page {page.PageNumber}.";
     }
 
     [RelayCommand]
@@ -1218,7 +1246,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (Pages.Count == 0) return;
 
-        var defaultName = $"BetterScan_{DateTime.Now:yyyy-MM-dd_HHmm}.pdf";
+        var defaultName = $"Scanny_{DateTime.Now:yyyy-MM-dd_HHmm}.pdf";
         var savePath = _dialogService.PickPdfSavePath(defaultName);
         if (string.IsNullOrWhiteSpace(savePath))
         {
@@ -1246,6 +1274,202 @@ public sealed partial class MainViewModel : ObservableObject
         {
             StatusMessage = $"PDF export failed: {ex.Message}";
             _dialogService.ShowError("PDF Export Error", ex.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+            ProgressValue = 0;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanExport))]
+    private async Task ExportAllAsTiffAsync()
+    {
+        if (Pages.Count == 0) return;
+
+        var defaultName = $"Scanny_{DateTime.Now:yyyy-MM-dd_HHmm}.tif";
+        var savePath = _dialogService.PickSaveFilePath(
+            "Export All Pages as Multi-Page TIFF",
+            "TIFF Image (*.tif;*.tiff)|*.tif;*.tiff",
+            ".tif",
+            defaultName);
+        if (string.IsNullOrWhiteSpace(savePath))
+        {
+            return;
+        }
+
+        IsBusy = true;
+        ProgressValue = 0;
+        try
+        {
+            var models = Pages.Select(p => p.Model).ToList();
+            var progress = new Progress<PdfExportProgress>(p =>
+            {
+                ProgressValue = (double)p.CurrentPage / p.TotalPages;
+                StatusMessage = p.Message;
+            });
+
+            await _imageExportService.ExportMultiPageTiffAsync(models, savePath, progress);
+            StatusMessage = $"Exported {models.Count} page(s) to {Path.GetFileName(savePath)}.";
+            _dialogService.ShowInfo(
+                "TIFF Export Complete",
+                $"Successfully exported {models.Count} page(s) to:\n{savePath}");
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"TIFF export failed: {ex.Message}";
+            _dialogService.ShowError("TIFF Export Error", ex.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+            ProgressValue = 0;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanExport))]
+    private Task ExportAllAsPngAsync() => ExportAllImagesToFolderAsync(ExportFormat.Png, "PNG");
+
+    [RelayCommand(CanExecute = nameof(CanExport))]
+    private Task ExportAllAsJpegAsync() => ExportAllImagesToFolderAsync(ExportFormat.Jpeg, "JPEG");
+
+    private async Task ExportAllImagesToFolderAsync(ExportFormat format, string formatLabel)
+    {
+        if (Pages.Count == 0) return;
+
+        var folder = _dialogService.PickFolder($"Select Folder for {formatLabel} Export");
+        if (string.IsNullOrWhiteSpace(folder))
+        {
+            return;
+        }
+
+        IsBusy = true;
+        ProgressValue = 0;
+        try
+        {
+            var models = Pages.Select(p => p.Model).ToList();
+            var prefix = $"Scanny_{DateTime.Now:yyyy-MM-dd_HHmm}";
+            var progress = new Progress<PdfExportProgress>(p =>
+            {
+                ProgressValue = (double)p.CurrentPage / p.TotalPages;
+                StatusMessage = p.Message;
+            });
+
+            var count = await _imageExportService.ExportPagesToFolderAsync(models, folder, prefix, format, progress);
+            StatusMessage = $"Exported {count} {formatLabel} image(s) to {folder}.";
+            _dialogService.ShowInfo(
+                $"{formatLabel} Export Complete",
+                $"Successfully exported {count} page(s) as {formatLabel} images to:\n{folder}");
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"{formatLabel} export failed: {ex.Message}";
+            _dialogService.ShowError($"{formatLabel} Export Error", ex.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+            ProgressValue = 0;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanExportCurrentPage))]
+    private async Task ExportCurrentPageAsPdfAsync()
+    {
+        if (SelectedPage is null) return;
+
+        var page = SelectedPage;
+        var defaultName = $"Scanny_Page{page.PageNumber}_{DateTime.Now:yyyy-MM-dd_HHmm}.pdf";
+        var savePath = _dialogService.PickSaveFilePath(
+            $"Export Page {page.PageNumber} as PDF",
+            "PDF Document (*.pdf)|*.pdf",
+            ".pdf",
+            defaultName);
+        if (string.IsNullOrWhiteSpace(savePath))
+        {
+            return;
+        }
+
+        IsBusy = true;
+        ProgressValue = 0;
+        try
+        {
+            var progress = new Progress<PdfExportProgress>(p =>
+            {
+                ProgressValue = (double)p.CurrentPage / p.TotalPages;
+                StatusMessage = p.Message;
+            });
+
+            await _pdfExportService.ExportAsync(new[] { page.Model }, savePath, SelectedPaperSize, progress);
+            StatusMessage = $"Exported page {page.PageNumber} to {Path.GetFileName(savePath)}.";
+            _dialogService.ShowInfo(
+                "PDF Export Complete",
+                $"Successfully exported page {page.PageNumber} to:\n{savePath}");
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"PDF export failed: {ex.Message}";
+            _dialogService.ShowError("PDF Export Error", ex.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+            ProgressValue = 0;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanExportCurrentPage))]
+    private Task ExportCurrentPageAsPngAsync()
+        => ExportCurrentPageAsImageAsync(ExportFormat.Png, "PNG", "PNG Image (*.png)|*.png", ".png");
+
+    [RelayCommand(CanExecute = nameof(CanExportCurrentPage))]
+    private Task ExportCurrentPageAsJpegAsync()
+        => ExportCurrentPageAsImageAsync(ExportFormat.Jpeg, "JPEG", "JPEG Image (*.jpg;*.jpeg)|*.jpg;*.jpeg", ".jpg");
+
+    [RelayCommand(CanExecute = nameof(CanExportCurrentPage))]
+    private Task ExportCurrentPageAsTiffAsync()
+        => ExportCurrentPageAsImageAsync(ExportFormat.Tiff, "TIFF", "TIFF Image (*.tif;*.tiff)|*.tif;*.tiff", ".tif");
+
+    [RelayCommand(CanExecute = nameof(CanExportCurrentPage))]
+    private Task ExportCurrentPageAsBmpAsync()
+        => ExportCurrentPageAsImageAsync(ExportFormat.Bmp, "BMP", "Bitmap Image (*.bmp)|*.bmp", ".bmp");
+
+    private async Task ExportCurrentPageAsImageAsync(
+        ExportFormat format,
+        string formatLabel,
+        string filter,
+        string defaultExt)
+    {
+        if (SelectedPage is null) return;
+
+        var page = SelectedPage;
+        var defaultName = $"Scanny_Page{page.PageNumber}_{DateTime.Now:yyyy-MM-dd_HHmm}{defaultExt}";
+        var savePath = _dialogService.PickSaveFilePath(
+            $"Export Page {page.PageNumber} as {formatLabel}",
+            filter,
+            defaultExt,
+            defaultName);
+        if (string.IsNullOrWhiteSpace(savePath))
+        {
+            return;
+        }
+
+        IsBusy = true;
+        ProgressValue = 0;
+        try
+        {
+            StatusMessage = $"Exporting page {page.PageNumber} as {formatLabel}...";
+            await _imageExportService.ExportSinglePageAsync(page.Model, savePath, format);
+            ProgressValue = 1;
+            StatusMessage = $"Exported page {page.PageNumber} to {Path.GetFileName(savePath)}.";
+            _dialogService.ShowInfo(
+                $"{formatLabel} Export Complete",
+                $"Successfully exported page {page.PageNumber} to:\n{savePath}");
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"{formatLabel} export failed: {ex.Message}";
+            _dialogService.ShowError($"{formatLabel} Export Error", ex.Message);
         }
         finally
         {

@@ -87,6 +87,13 @@ public sealed class ImageProcessor : IImageProcessor, IRawImageConverter
         return new EncodedPageImage(ms.ToArray(), processed.PixelWidth, processed.PixelHeight);
     }
 
+    public BitmapSource RenderFullResolution(
+        string originalPngPath,
+        PageAdjustments adjustments)
+    {
+        return ApplyPipeline(originalPngPath, adjustments, maxPixelDimension: 0);
+    }
+
     private BitmapSource ApplyPipeline(string originalPngPath, PageAdjustments adjustments, int maxPixelDimension)
     {
         var source = LoadOriginal(originalPngPath);

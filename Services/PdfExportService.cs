@@ -32,7 +32,7 @@ public sealed class PdfExportService : IPdfExportService
         {
             using var document = new PdfDocument();
             document.Info.Title = Path.GetFileNameWithoutExtension(outputPdfPath);
-            document.Info.Creator = "BetterScan";
+            document.Info.Creator = "Scanny";
             document.Info.CreationDate = DateTime.Now;
 
             for (var i = 0; i < pages.Count; i++)

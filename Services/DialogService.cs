@@ -21,18 +21,32 @@ public sealed class DialogService : IDialogService
     }
 
     public string? PickPdfSavePath(string defaultFileName)
+        => PickSaveFilePath("Export Multi-Page PDF", "PDF Document (*.pdf)|*.pdf", ".pdf", defaultFileName);
+
+    public string? PickSaveFilePath(string title, string filter, string defaultExt, string defaultFileName)
     {
         var dialog = new SaveFileDialog
         {
-            Title = "Export Multi-Page PDF",
-            Filter = "PDF Document (*.pdf)|*.pdf",
-            DefaultExt = ".pdf",
+            Title = title,
+            Filter = filter,
+            DefaultExt = defaultExt,
             FileName = defaultFileName,
             AddExtension = true,
             OverwritePrompt = true
         };
 
         return dialog.ShowDialog() == true ? dialog.FileName : null;
+    }
+
+    public string? PickFolder(string title)
+    {
+        var dialog = new OpenFolderDialog
+        {
+            Title = title,
+            Multiselect = false
+        };
+
+        return dialog.ShowDialog() == true ? dialog.FolderName : null;
     }
 
     public void ShowError(string title, string message)

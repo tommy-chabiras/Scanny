@@ -22,6 +22,7 @@ public partial class App : Application
         var mockScannerService = new MockScannerService(imageProcessor, dialogService.PickImages);
         var scannerService = new CompositeScannerService(wiaScannerService, mockScannerService);
         var pdfExportService = new PdfExportService(imageProcessor);
+        var imageExportService = new ImageExportService(imageProcessor);
         var presetService = new PresetService();
         var sessionStorage = new SessionStorage();
         var undoRedoService = new UndoRedoService();
@@ -30,6 +31,7 @@ public partial class App : Application
             scannerService,
             imageProcessor,
             pdfExportService,
+            imageExportService,
             presetService,
             sessionStorage,
             dialogService,

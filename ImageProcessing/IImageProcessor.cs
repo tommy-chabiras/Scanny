@@ -27,6 +27,10 @@ public interface IImageProcessor
         string originalPngPath,
         PageAdjustments adjustments);
 
+    BitmapSource RenderFullResolution(
+        string originalPngPath,
+        PageAdjustments adjustments);
+
     (int Width, int Height) GetImageDimensions(string pngPath);
 
     /// <summary>
