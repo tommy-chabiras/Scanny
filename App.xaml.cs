@@ -18,7 +18,9 @@ public partial class App : Application
         var dialogService = new DialogService();
         var themeService = new ThemeService();
         var imageProcessor = new ImageProcessor();
-        var scannerService = new MockScannerService(imageProcessor, dialogService.PickImages);
+        var wiaScannerService = new WiaScannerService(imageProcessor);
+        var mockScannerService = new MockScannerService(imageProcessor, dialogService.PickImages);
+        var scannerService = new CompositeScannerService(wiaScannerService, mockScannerService);
         var pdfExportService = new PdfExportService(imageProcessor);
         var presetService = new PresetService();
         var sessionStorage = new SessionStorage();

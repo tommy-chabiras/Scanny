@@ -117,6 +117,7 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(ScanCommand))]
     [NotifyCanExecuteChangedFor(nameof(AddSamplePageCommand))]
     [NotifyCanExecuteChangedFor(nameof(ExportPdfCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RefreshScannersCommand))]
     private bool _isBusy;
 
     [ObservableProperty]
@@ -188,13 +189,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         try
         {
-            var scanners = await _scannerService.GetAvailableScannersAsync();
-            AvailableScanners.Clear();
-            foreach (var device in scanners)
-            {
-                AvailableScanners.Add(device);
-            }
-            SelectedScanner = AvailableScanners.FirstOrDefault();
+            var scannerSummary = await LoadScannersAsync(preserveSelection: false);
 
             Presets.Clear();
             foreach (var preset in _presetService.GetPresets())
@@ -214,7 +209,11 @@ public sealed partial class MainViewModel : ObservableObject
                     _ = RenderThumbnailAsync(vm);
                 }
                 SelectedPage = Pages.LastOrDefault();
-                StatusMessage = $"Restored {Pages.Count} page(s) from your previous session.";
+                StatusMessage = $"Restored {Pages.Count} page(s) from your previous session. {scannerSummary}";
+            }
+            else
+            {
+                StatusMessage = scannerSummary;
             }
         }
         catch (Exception ex)
@@ -222,6 +221,50 @@ public sealed partial class MainViewModel : ObservableObject
             StatusMessage = $"Initialization error: {ex.Message}";
             _dialogService.ShowError("BetterScan Initialization", ex.Message);
         }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRunScanOrImport))]
+    private async Task RefreshScannersAsync()
+    {
+        IsBusy = true;
+        try
+        {
+            StatusMessage = "Refreshing Windows (WIA) scanners...";
+            StatusMessage = await LoadScannersAsync(preserveSelection: true);
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Scanner refresh failed: {ex.Message}";
+            _dialogService.ShowError("Refresh Scanners", ex.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task<string> LoadScannersAsync(bool preserveSelection)
+    {
+        var previousId = preserveSelection ? SelectedScanner?.Id : null;
+        var scanners = await _scannerService.GetAvailableScannersAsync();
+
+        AvailableScanners.Clear();
+        foreach (var device in scanners)
+        {
+            AvailableScanners.Add(device);
+        }
+
+        SelectedScanner = previousId is not null
+            ? AvailableScanners.FirstOrDefault(d => string.Equals(d.Id, previousId, StringComparison.OrdinalIgnoreCase))
+              ?? AvailableScanners.FirstOrDefault()
+            : AvailableScanners.FirstOrDefault();
+
+        var realCount = scanners.Count(d => !d.IsMock);
+        var mockCount = scanners.Count(d => d.IsMock);
+
+        return realCount > 0
+            ? $"Found {realCount} WIA scanner(s) and {mockCount} mock device(s)."
+            : $"No WIA scanners detected ({mockCount} mock device(s) available).";
     }
 
     partial void OnSelectedScannerChanged(ScannerDevice? value)

@@ -131,7 +131,17 @@
                     <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" Padding="16,14">
                         <StackPanel>
                             <!-- Scanner Device -->
-                            <TextBlock Text="SCANNER" Style="{StaticResource SectionLabelStyle}"/>
+                            <Grid Margin="0,0,0,6">
+                                <TextBlock Text="SCANNER" Style="{StaticResource SectionLabelStyle}" Margin="0" VerticalAlignment="Center"/>
+                                <Button Style="{StaticResource ToolbarButtonStyle}"
+                                        HorizontalAlignment="Right"
+                                        Padding="6,2"
+                                        FontSize="10.5"
+                                        Foreground="{DynamicResource AccentBrush}"
+                                        Command="{Binding RefreshScannersCommand}"
+                                        Content="Refresh"
+                                        ToolTip="Re-scan Windows (WIA) for connected scanners"/>
+                            </Grid>
                             <ComboBox Style="{StaticResource ModernComboBoxStyle}"
                                       ItemsSource="{Binding AvailableScanners}"
                                       SelectedItem="{Binding SelectedScanner}"
@@ -160,7 +170,9 @@
                                      ItemContainerStyle="{StaticResource PresetItemStyle}"
                                      Background="Transparent"
                                      BorderThickness="0"
-                                     Margin="0,0,0,14">
+                                     Margin="0,0,0,14"
+                                     ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                     views:ScrollBubbling.BubbleMouseWheel="True">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
                                         <StackPanel>
@@ -507,47 +519,13 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Fit-to-View High-Res Page Surface (exact 1:1 image + crop overlay alignment) -->
-                    <Grid Margin="24"
-                          Visibility="{Binding IsFitToView, Converter={StaticResource BoolToVis}}">
-                        <Viewbox Stretch="Uniform"
-                                 Visibility="{Binding SelectedPage, Converter={StaticResource NotNullToVis}}">
-                            <Grid Background="#FFFFFF">
-                                <Grid.Effect>
-                                    <DropShadowEffect Color="{DynamicResource PaperShadowColor}" BlurRadius="22" ShadowDepth="4" Opacity="0.45"/>
-                                </Grid.Effect>
-                                <Image Source="{Binding PreviewImage}"
-                                       RenderOptions.BitmapScalingMode="HighQuality"
-                                       Stretch="None"/>
-                                <views:CropOverlay CropRect="{Binding PendingCrop, Mode=TwoWay}"
-                                                   Visibility="{Binding IsCropMode, Converter={StaticResource BoolToVis}}"/>
-                            </Grid>
-                        </Viewbox>
-                    </Grid>
-
-                    <!-- Manual Zoom Scrollable Surface -->
-                    <ScrollViewer HorizontalScrollBarVisibility="Auto"
-                                  VerticalScrollBarVisibility="Auto"
-                                  Visibility="{Binding IsFitToView, Converter={StaticResource InverseBoolToVis}}"
-                                  Padding="24">
-                        <Grid HorizontalAlignment="Center"
-                              VerticalAlignment="Center"
-                              Visibility="{Binding SelectedPage, Converter={StaticResource NotNullToVis}}">
-                            <Grid.LayoutTransform>
-                                <ScaleTransform ScaleX="{Binding ZoomLevel}" ScaleY="{Binding ZoomLevel}"/>
-                            </Grid.LayoutTransform>
-                            <Grid Background="#FFFFFF">
-                                <Grid.Effect>
-                                    <DropShadowEffect Color="{DynamicResource PaperShadowColor}" BlurRadius="20" ShadowDepth="4" Opacity="0.4"/>
-                                </Grid.Effect>
-                                <Image Source="{Binding PreviewImage}"
-                                       RenderOptions.BitmapScalingMode="HighQuality"
-                                       Stretch="None"/>
-                                <views:CropOverlay CropRect="{Binding PendingCrop, Mode=TwoWay}"
-                                                   Visibility="{Binding IsCropMode, Converter={StaticResource BoolToVis}}"/>
-                            </Grid>
-                        </Grid>
-                    </ScrollViewer>
+                    <!-- Interactive Cursor-Anchored Zoom & Pan Preview Surface (exact 1:1 image + crop overlay alignment) -->
+                    <views:PreviewViewport ImageSource="{Binding PreviewImage}"
+                                           CropRect="{Binding PendingCrop, Mode=TwoWay}"
+                                           IsCropMode="{Binding IsCropMode}"
+                                           ZoomLevel="{Binding ZoomLevel, Mode=TwoWay}"
+                                           IsFitToView="{Binding IsFitToView, Mode=TwoWay}"
+                                           Visibility="{Binding SelectedPage, Converter={StaticResource NotNullToVis}}"/>
                 </Grid>
             </Grid>
         </Grid>
