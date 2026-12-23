@@ -17,3 +17,4 @@
 - **Commands**:
   - Build: `dotnet build`
   - Run: `dotnet run`
+- **Git / Commits**: Every completed change, bug fix, or feature must be committed locally with a clear, descriptive commit message (grouped cleanly by logical unit) before finishing a task.
