@@ -434,6 +434,7 @@ public partial class PreviewViewport : UserControl
         ZoomScaleTransform.ScaleY = scale;
         PanTranslateTransform.X = translateX;
         PanTranslateTransform.Y = translateY;
+        CropOverlayElement.DisplayScale = scale;
     }
 
     private void SetDependencyState(bool isFitToView, double zoomLevel)

@@ -29,10 +29,10 @@
                     <ColumnDefinition/>
                     <ColumnDefinition/>
                 </Grid.ColumnDefinitions>
-                <Border Grid.Row="0" Grid.ColumnSpan="3" BorderBrush="#55FFFFFF" BorderThickness="0,0,0,0.75"/>
-                <Border Grid.Row="1" Grid.ColumnSpan="3" BorderBrush="#55FFFFFF" BorderThickness="0,0,0,0.75"/>
-                <Border Grid.RowSpan="3" Grid.Column="0" BorderBrush="#55FFFFFF" BorderThickness="0,0,0.75,0"/>
-                <Border Grid.RowSpan="3" Grid.Column="1" BorderBrush="#55FFFFFF" BorderThickness="0,0,0.75,0"/>
+                <Border x:Name="GridLineH1" Grid.Row="0" Grid.ColumnSpan="3" BorderBrush="#55FFFFFF" BorderThickness="0,0,0,0.75"/>
+                <Border x:Name="GridLineH2" Grid.Row="1" Grid.ColumnSpan="3" BorderBrush="#55FFFFFF" BorderThickness="0,0,0,0.75"/>
+                <Border x:Name="GridLineV1" Grid.RowSpan="3" Grid.Column="0" BorderBrush="#55FFFFFF" BorderThickness="0,0,0.75,0"/>
+                <Border x:Name="GridLineV2" Grid.RowSpan="3" Grid.Column="1" BorderBrush="#55FFFFFF" BorderThickness="0,0,0.75,0"/>
             </Grid>
         </Border>
 

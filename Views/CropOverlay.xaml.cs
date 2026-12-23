@@ -23,6 +23,19 @@ public partial class CropOverlay : UserControl
         set => SetValue(CropRectProperty, value);
     }
 
+    public static readonly DependencyProperty DisplayScaleProperty =
+        DependencyProperty.Register(
+            nameof(DisplayScale),
+            typeof(double),
+            typeof(CropOverlay),
+            new PropertyMetadata(1.0, OnDisplayScaleChanged));
+
+    public double DisplayScale
+    {
+        get => (double)GetValue(DisplayScaleProperty);
+        set => SetValue(DisplayScaleProperty, value);
+    }
+
     private string? _dragMode;
     private Point _dragStartPoint;
     private CropRect _dragStartRect;
@@ -33,6 +46,8 @@ public partial class CropOverlay : UserControl
         SizeChanged += (_, _) => UpdateVisuals();
         MouseMove += OnOverlayMouseMove;
         MouseLeftButtonUp += OnOverlayMouseUp;
+        LostMouseCapture += (_, _) => _dragMode = null;
+        IsVisibleChanged += OnOverlayIsVisibleChanged;
     }
 
     private static void OnCropRectChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -40,6 +55,28 @@ public partial class CropOverlay : UserControl
         if (d is CropOverlay overlay)
         {
             overlay.UpdateVisuals();
+        }
+    }
+
+    private static void OnDisplayScaleChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is CropOverlay overlay)
+        {
+            overlay.UpdateVisuals();
+        }
+    }
+
+    private void OnOverlayIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        _dragMode = null;
+        if (IsVisible)
+        {
+            UpdateVisuals();
+            Dispatcher.BeginInvoke(UpdateVisuals);
+        }
+        else if (IsMouseCaptured)
+        {
+            ReleaseMouseCapture();
         }
     }
 
@@ -123,6 +160,8 @@ public partial class CropOverlay : UserControl
         var h = ActualHeight;
         if (w <= 0 || h <= 0) return;
 
+        var invScale = 1.0 / Math.Clamp(DisplayScale, 0.05, 10.0);
+
         var r = CropRect.Clamp();
         var x = r.Left * w;
         var y = r.Top * h;
@@ -134,6 +173,14 @@ public partial class CropOverlay : UserControl
         Canvas.SetTop(CropFrame, y);
         CropFrame.Width = cw;
         CropFrame.Height = ch;
+        CropFrame.BorderThickness = new Thickness(2.5 * invScale);
+
+        // Rule-of-thirds grid lines
+        var gridThickness = 0.75 * invScale;
+        GridLineH1.BorderThickness = new Thickness(0, 0, 0, gridThickness);
+        GridLineH2.BorderThickness = new Thickness(0, 0, 0, gridThickness);
+        GridLineV1.BorderThickness = new Thickness(0, 0, gridThickness, 0);
+        GridLineV2.BorderThickness = new Thickness(0, 0, gridThickness, 0);
 
         // Dimmed masks
         Canvas.SetLeft(MaskTop, 0);
@@ -156,13 +203,41 @@ public partial class CropOverlay : UserControl
         MaskRight.Width = Math.Max(0, w - (x + cw));
         MaskRight.Height = ch;
 
-        // Corner handles
+        // Corner handles (constant larger screen-space size)
+        var cornerSize = 18.0 * invScale;
+        var cornerStroke = 2.0 * invScale;
+        foreach (var handle in new[] { HandleTL, HandleTR, HandleBL, HandleBR })
+        {
+            handle.Width = cornerSize;
+            handle.Height = cornerSize;
+            handle.StrokeThickness = cornerStroke;
+        }
         PlaceCenter(HandleTL, x, y);
         PlaceCenter(HandleTR, x + cw, y);
         PlaceCenter(HandleBL, x, y + ch);
         PlaceCenter(HandleBR, x + cw, y + ch);
 
-        // Edge handles
+        // Edge handles (constant larger screen-space size)
+        var edgeLong = 36.0 * invScale;
+        var edgeShort = 10.0 * invScale;
+        var edgeRadius = 4.0 * invScale;
+        var edgeStroke = 1.5 * invScale;
+        foreach (var handle in new[] { HandleT, HandleB })
+        {
+            handle.Width = edgeLong;
+            handle.Height = edgeShort;
+            handle.RadiusX = edgeRadius;
+            handle.RadiusY = edgeRadius;
+            handle.StrokeThickness = edgeStroke;
+        }
+        foreach (var handle in new[] { HandleL, HandleR })
+        {
+            handle.Width = edgeShort;
+            handle.Height = edgeLong;
+            handle.RadiusX = edgeRadius;
+            handle.RadiusY = edgeRadius;
+            handle.StrokeThickness = edgeStroke;
+        }
         PlaceCenter(HandleT, x + cw / 2, y);
         PlaceCenter(HandleB, x + cw / 2, y + ch);
         PlaceCenter(HandleL, x, y + ch / 2);
