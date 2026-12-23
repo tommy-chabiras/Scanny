@@ -1,0 +1,52 @@
+# Changelog
+
+All notable changes to **Scanny** (formerly BetterScan) are documented in this file.
+Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+- Multi-format and current-page export via top-right **Export PDF** split button:
+  - Export all pages as PDF (`Ctrl+S`), Multi-Page TIFF (LZW), PNG images to a folder, or JPEG images to a folder.
+  - Export current page as PDF, PNG, JPEG, TIFF, or BMP.
+- `ExportFormat` enum (`Models/ExportFormat.cs`), `IImageExportService` / `ImageExportService` (`Services/`), and `IImageProcessor.RenderFullResolution`.
+- `IDialogService.PickSaveFilePath` and `IDialogService.PickFolder` (via `OpenFolderDialog`).
+- Tiered danger button styles (`DangerSubtleButtonStyle`, `DangerPrimaryButtonStyle`), grouped toolbar styles (`ToolbarGroupBorderStyle`, `ToolbarGroupCaptionStyle`, `CompactToolbarButtonStyle`, `CompactToolbarToggleButtonStyle`), segmented control styles (`SegmentedTrackBorderStyle`, `SegmentedToggleButtonStyle`, `SegmentedRadioButtonStyle`), and split-button styles (`PrimarySplitLeftButtonStyle`, `PrimarySplitRightButtonStyle`).
+- Project documentation for agents and contributors: `ARCHITECTURE.md` and `CHANGELOG.md`.
+
+### Changed
+- Rebranded app title, header brand, PDF `Creator` metadata, default export filenames, and initialization error title from **BetterScan** to **Scanny** (internal project file/namespace/AppData paths remain `BetterScan` for compatibility).
+- Reorganized the center preview toolbar into labeled atomic groups: **HISTORY**, **TRANSFORM**, **CLEANUP**, and **ADJUSTMENTS** (Row 0), plus **TONE** sliders and view/zoom controls (`Original` + zoom bar) (Row 1).
+- Changed **Cleanup** options (`None`, `Auto`, `Clean`, `Gray`, `B&W`) to mutually exclusive `RadioButton`s so one option is always selected.
+- Unified bottom thumbnail strip destructive button terminology and importance: **Delete Page** (outlined subtle danger + trash icon) and **Delete All** (solid primary danger), separated from reorder buttons; updated confirmation dialog, undo labels, status messages, and shortcut hint (`Del: Delete`).
+- Updated `AGENTS.md`, `BACKLOG.md`, and `README.md` with current architecture, keyboard shortcuts, and tracking rules.
+
+### Removed
+- `NON-DESTRUCTIVE` badge from the top utility header.
+- `"Original PNG preserved"` text from the center active-page header pill.
+- Redundant `"(non-destructive)"` / `"non-destructive"` wording from toolbar tooltips and status messages.
+
+## [0.3.0] — Wave 2 (Undo/Redo, Live Reorder & Thumbnail Polish)
+
+### Added
+- App-wide `UndoRedoService` with `coalesceKey` merging for continuous adjustments, toolbar Undo/Redo buttons, and `Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z` shortcuts (`4b639eb`, `30cc566`).
+- Live thumbnail drag-and-drop reordering with `PageDragAdorner` and real-time sibling shifting (`8ce7dd4`, `30cc566`).
+- Distinct thumbnail wells and themed `ContextMenu` styling (`8ce7dd4`, `30cc566`).
+
+## [0.2.0] — Wave 1 (UX, Flipping, Presets & Theme Polish)
+
+### Added
+- Resizable left and bottom panes with `GridSplitter` and min/max constraints (`31c50a5`).
+- Lossless horizontal and vertical page flipping in the imaging pipeline and UI (`2cc346e`, `31c50a5`).
+- 3-dot page actions menu and red square trash delete button on thumbnail cards (`31c50a5`).
+- Custom preset deletion (`2cc346e`, `31c50a5`).
+- Dark titlebar theming via DWM in `ThemeService` (`2cc346e`).
+- Windows (WIA) scanner detection via `WiaScannerService` / `CompositeScannerService` and cursor-anchored zoom/pan via `PreviewViewport` (`f242adf`).
+
+### Fixed
+- Crop overlay handle sizing across zoom levels and resetting pending crop on cancel (`66434d0`).
+- Preset list scroll bubbling and thumbnail page name truncation (`f242adf`, `31c50a5`).
+- Brightness/contrast slider sizing and responsiveness (`31c50a5`).
+
+## [0.1.0] — Initial Release
+- Initial BetterScan .NET 8 WPF 3-pane desktop scanner app with `MockScannerService`, `ImageProcessor`, `SessionStorage`, `PresetService`, `PdfExportService`, `DialogService`, `ThemeService`, dark/light themes, and `CropOverlay` (`6339471`).

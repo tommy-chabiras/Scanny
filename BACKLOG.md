@@ -1,17 +1,35 @@
-## Bugs
-- [x] Cropping selection should be same size across all zooms, needs to be larger as well.
-- [x] sliders for brigthness and contrast should behave a bit better and slightly larger as well
-- [x] When cropping, resizing thenc ancelling the crop will persist next time you try to crop but it will be sort of unresponsibe it should probably just reset when you cancel
-- [x] page names cut off at the bottom panel.
-- [x] darkmode should change top of window colour as well
-- [x] bottom pane, previews background and page should be better distinguished (can appear to blend sometimes depending on colours)  
-- [x] bottom pane, the options for each preview don't appear well in darkmode, I think it would be good if it was similar or the same as the other dropdowns 
+# Scanny — Backlog & Issue Tracker
 
-## Features
-- [x] Left and bottom panels should be resizable to a degree, but also have minimum height/width
-- [x] should be able to drag and drop the pages to reorder them
-- [x] page flipping feature
-- [x] pages at bottom pane should have 3 dotted option on top right, which opens a context menu with various options. As well as a red square trash button on one of the corners to delete (honestly do what you think is best
-- [x] A way to delete non default presets 
-- [x] undo and redo feature, app wide, using the generally used hotkeys
-- [x] If possible make the drag and drop reordering of the pages better, being able to visually see the page preview move in real time as ur moving ur cursor and the other pages adjust. Again I don't know if this is possible with the current framework/architecture used
+## Open Bugs / Issues
+- *(None currently logged. Add new bugs or regressions here as `- [ ] Description`.)*
+
+## Planned Features
+- *(Add upcoming features or enhancements here as `- [ ] Description`.)*
+
+## Completed
+
+### UI, Branding & Export Polish
+- [x] Rename app to **Scanny**, remove `NON-DESTRUCTIVE` header badge, and remove redundant `"Original PNG preserved"` / `"(non-destructive)"` UI text.
+- [x] Categorize and group the main preview pane top toolbars (History, Transform, Cleanup, Adjustments, Tone, View/Zoom).
+- [x] Enforce always-one-selected behavior for Cleanup options (`None`, `Auto`, `Clean`, `Gray`, `B&W`) using mutually exclusive radio buttons.
+- [x] Unify bottom thumbnail strip destructive button terminology (`Delete Page` / `Delete All`) with tiered visual importance and confirmation copy.
+- [x] Add multi-format and current-page export options (PDF, multi-page TIFF, PNG/JPEG folder batch, single-page PDF/PNG/JPEG/TIFF/BMP) via an Export PDF split button.
+- [x] Add `ARCHITECTURE.md`, `CHANGELOG.md`, and agent tracking guidelines across `AGENTS.md`, `BACKLOG.md`, and `README.md`.
+
+### Bugs
+- [x] Cropping selection should be same size across all zooms, needs to be larger as well.
+- [x] Sliders for brightness and contrast should behave a bit better and slightly larger as well.
+- [x] When cropping, resizing then cancelling the crop will persist next time you try to crop and feel unresponsive — reset when cancelling.
+- [x] Page names cut off at the bottom panel.
+- [x] Dark mode should change top of window color as well.
+- [x] Bottom pane, preview background and page should be better distinguished (thumbnail wells).
+- [x] Bottom pane, the options menu for each preview should match other dropdowns in dark mode.
+
+### Features
+- [x] Left and bottom panels should be resizable with minimum height/width.
+- [x] Drag and drop pages to reorder them.
+- [x] Page flipping feature (horizontal and vertical).
+- [x] Pages at bottom pane have 3-dot options menu (top-right) and red square trash delete button (bottom-left).
+- [x] Way to delete non-default (custom) presets.
+- [x] App-wide undo and redo using standard hotkeys (`Ctrl+Z`, `Ctrl+Y` / `Ctrl+Shift+Z`).
+- [x] Live drag-and-drop page reordering with visual preview following cursor while siblings adjust.
