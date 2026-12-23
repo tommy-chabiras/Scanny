@@ -5,6 +5,7 @@
 
 ## Planned Features
 - *(Add upcoming features or enhancements here as `- [ ] Description`.)*
+- [ ] option to import files at the bottom panel to open file browser to add pages instead as well.
 
 ## Completed
 
@@ -24,6 +25,10 @@
 - [x] Dark mode should change top of window color as well.
 - [x] Bottom pane, preview background and page should be better distinguished (thumbnail wells).
 - [x] Bottom pane, the options menu for each preview should match other dropdowns in dark mode.
+- [x] Hover hints (tooltips) not properly viewable in dark mode.
+- [x] Left pane "Apply preset cleanup as metadata" checkbox text cut off; raised min width and enabled text wrapping for checkbox and description.
+- [x] Bottom pages pane page count badge not vertically centered or aligned with `PAGES` text.
+- [x] Dragging pages to reorder no longer selects other pages as the cursor passes over them.
 
 ### Features
 - [x] Left and bottom panels should be resizable with minimum height/width.

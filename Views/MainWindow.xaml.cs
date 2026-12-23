@@ -177,12 +177,14 @@ public partial class MainWindow : Window
         var item = FindAncestor<ListBoxItem>(source);
         if (item?.DataContext is PageItemViewModel page)
         {
+            PagesListBox.SelectedItem = page;
             _pageDragStartPoint = e.GetPosition(PagesListBox);
             _dragSourcePage = page;
             _dragOriginalIndex = _viewModel.Pages.IndexOf(page);
             _dragCurrentIndex = _dragOriginalIndex;
             _dragPointerOffset = e.GetPosition(item);
             _draggedContainer = item;
+            e.Handled = true;
         }
         else
         {
@@ -196,6 +198,8 @@ public partial class MainWindow : Window
         {
             return;
         }
+
+        e.Handled = true;
 
         var currentPos = e.GetPosition(PagesListBox);
 
@@ -217,7 +221,6 @@ public partial class MainWindow : Window
         }
 
         UpdateLivePageDrag(currentPos);
-        e.Handled = true;
     }
 
     private void StartLivePageDrag()
@@ -289,6 +292,10 @@ public partial class MainWindow : Window
             _dragCurrentIndex = _viewModel.Pages.IndexOf(_dragSourcePage);
 
             PagesListBox.UpdateLayout();
+            if (!ReferenceEquals(PagesListBox.SelectedItem, _dragSourcePage))
+            {
+                PagesListBox.SelectedItem = _dragSourcePage;
+            }
             _draggedContainer = PagesListBox.ItemContainerGenerator.ContainerFromIndex(_dragCurrentIndex) as ListBoxItem;
             if (_draggedContainer is not null)
             {

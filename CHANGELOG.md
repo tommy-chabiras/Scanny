@@ -21,6 +21,12 @@ Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Unified bottom thumbnail strip destructive button terminology and importance: **Delete Page** (outlined subtle danger + trash icon) and **Delete All** (solid primary danger), separated from reorder buttons; updated confirmation dialog, undo labels, status messages, and shortcut hint (`Del: Delete`).
 - Updated `AGENTS.md`, `BACKLOG.md`, and `README.md` with current architecture, keyboard shortcuts, and tracking rules.
 
+### Fixed
+- Added an implicit `ToolTip` style in `Themes/Styles.xaml` using dynamic theme brushes so hover hints are readable in both dark and light modes.
+- Enabled text wrapping for `CheckBox` templates (`Themes/Styles.xaml`) and increased the left pane `MinWidth` from `240` to `260` so `"Apply preset cleanup as metadata"` and its description wrap cleanly without clipping (`Views/MainWindow.xaml`).
+- Vertically centered the `PAGES` label, badge border, and page count text in the bottom pages pane header (`Views/MainWindow.xaml`).
+- Prevented `PagesListBox` built-in drag-selection from selecting hovered sibling pages during live thumbnail drag-to-reorder (`Views/MainWindow.xaml.cs`).
+
 ### Removed
 - `NON-DESTRUCTIVE` badge from the top utility header.
 - `"Original PNG preserved"` text from the center active-page header pill.
