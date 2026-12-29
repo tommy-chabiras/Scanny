@@ -39,6 +39,8 @@
 - [x] Scrolling over closed dropdowns no longer changes the selected option; wheel events forward to the parent scroll container.
 - [x] Brightness and contrast sliders support click-and-hold dragging directly from the track, not just the thumb circle.
 - [x] Scanner dropdown popup width and text now stay constrained to the input width with ellipsis truncation at minimum pane width.
+- [x] Deleted or cleared pages no longer reappear when closing and reopening the app (while keeping in-session Undo/Redo intact).
+- [x] Real WIA/WSD scanner detection now uses the correct `WIA_DPS_DOCUMENT_HANDLING_CAPABILITIES` property ID, sends a WS-Discovery wake probe when no scanners are initially found, auto-refreshes on `WM_DEVICECHANGE`, auto-selects newly detected real scanners over mock devices, and snaps requested DPI to the nearest supported scanner DPI.
 
 ### Features
 - [x] Left and bottom panels should be resizable with minimum height/width.

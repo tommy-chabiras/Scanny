@@ -19,6 +19,8 @@ public interface ISessionStorage
         PageAdjustments? initialAdjustments = null);
     void SaveMetadata(ScannedPage page);
     IReadOnlyList<ScannedPage> LoadExistingSession();
+    void RemoveMetadata(ScannedPage page);
+    void PruneOrphanedFiles(IEnumerable<ScannedPage> activePages);
     void RemovePageFiles(ScannedPage page);
 }
 
@@ -130,7 +132,52 @@ public sealed class SessionStorage : ISessionStorage
             }
         }
 
+        PruneOrphanedFiles(pages);
         return pages;
+    }
+
+    public void RemoveMetadata(ScannedPage page)
+    {
+        TryDelete(page.MetadataFilePath);
+    }
+
+    public void PruneOrphanedFiles(IEnumerable<ScannedPage> activePages)
+    {
+        if (!Directory.Exists(SessionDirectory))
+        {
+            return;
+        }
+
+        var keepPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var page in activePages)
+        {
+            if (!string.IsNullOrWhiteSpace(page.OriginalFilePath))
+            {
+                try { keepPaths.Add(Path.GetFullPath(page.OriginalFilePath)); } catch { }
+            }
+            if (!string.IsNullOrWhiteSpace(page.MetadataFilePath))
+            {
+                try { keepPaths.Add(Path.GetFullPath(page.MetadataFilePath)); } catch { }
+            }
+        }
+
+        foreach (var file in Directory.EnumerateFiles(SessionDirectory))
+        {
+            string normalized;
+            try
+            {
+                normalized = Path.GetFullPath(file);
+            }
+            catch
+            {
+                continue;
+            }
+
+            if (!keepPaths.Contains(normalized))
+            {
+                TryDelete(file);
+            }
+        }
     }
 
     public void RemovePageFiles(ScannedPage page)

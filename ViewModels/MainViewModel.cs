@@ -27,6 +27,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private bool _suppressAdjustmentUpdates;
     private bool _suppressPresetSync;
+    private bool _isSilentRefreshRunning;
     private int _previewGeneration;
     private int _sampleCounter = 1;
 
@@ -272,6 +273,11 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    public void CleanupSessionOnExit()
+    {
+        _sessionStorage.PruneOrphanedFiles(Pages.Select(p => p.Model));
+    }
+
     [RelayCommand(CanExecute = nameof(CanRunScanOrImport))]
     private async Task RefreshScannersAsync()
     {
@@ -292,9 +298,54 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    public async Task RefreshScannersSilentlyAsync()
+    {
+        if (IsBusy || _isSilentRefreshRunning)
+        {
+            return;
+        }
+
+        _isSilentRefreshRunning = true;
+        try
+        {
+            var scanners = await _scannerService.GetAvailableScannersAsync();
+            var newIds = scanners.Select(s => s.Id).ToList();
+            var currentIds = AvailableScanners.Select(s => s.Id).ToList();
+
+            if (newIds.Count == currentIds.Count &&
+                newIds.Zip(currentIds, (a, b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase)).All(eq => eq))
+            {
+                return;
+            }
+
+            var previousScanner = SelectedScanner;
+            AvailableScanners.Clear();
+            foreach (var device in scanners)
+            {
+                AvailableScanners.Add(device);
+            }
+
+            SelectedScanner = SelectPreferredScanner(previousScanner, preserveSelection: true);
+
+            var realCount = scanners.Count(d => !d.IsMock);
+            var mockCount = scanners.Count(d => d.IsMock);
+            StatusMessage = realCount > 0
+                ? $"Detected {realCount} WIA scanner(s) and {mockCount} mock device(s)."
+                : $"No WIA scanners detected ({mockCount} mock device(s) available).";
+        }
+        catch
+        {
+            // Silent background refresh should never disrupt the user with dialogs.
+        }
+        finally
+        {
+            _isSilentRefreshRunning = false;
+        }
+    }
+
     private async Task<string> LoadScannersAsync(bool preserveSelection)
     {
-        var previousId = preserveSelection ? SelectedScanner?.Id : null;
+        var previousScanner = preserveSelection ? SelectedScanner : null;
         var scanners = await _scannerService.GetAvailableScannersAsync();
 
         AvailableScanners.Clear();
@@ -303,10 +354,7 @@ public sealed partial class MainViewModel : ObservableObject
             AvailableScanners.Add(device);
         }
 
-        SelectedScanner = previousId is not null
-            ? AvailableScanners.FirstOrDefault(d => string.Equals(d.Id, previousId, StringComparison.OrdinalIgnoreCase))
-              ?? AvailableScanners.FirstOrDefault()
-            : AvailableScanners.FirstOrDefault();
+        SelectedScanner = SelectPreferredScanner(previousScanner, preserveSelection);
 
         var realCount = scanners.Count(d => !d.IsMock);
         var mockCount = scanners.Count(d => d.IsMock);
@@ -314,6 +362,25 @@ public sealed partial class MainViewModel : ObservableObject
         return realCount > 0
             ? $"Found {realCount} WIA scanner(s) and {mockCount} mock device(s)."
             : $"No WIA scanners detected ({mockCount} mock device(s) available).";
+    }
+
+    private ScannerDevice? SelectPreferredScanner(ScannerDevice? previousScanner, bool preserveSelection)
+    {
+        var firstReal = AvailableScanners.FirstOrDefault(d => !d.IsMock);
+        if (!preserveSelection || previousScanner is null)
+        {
+            return firstReal ?? AvailableScanners.FirstOrDefault();
+        }
+
+        if (previousScanner.IsMock && firstReal is not null)
+        {
+            return firstReal;
+        }
+
+        return AvailableScanners.FirstOrDefault(d =>
+                   string.Equals(d.Id, previousScanner.Id, StringComparison.OrdinalIgnoreCase))
+               ?? firstReal
+               ?? AvailableScanners.FirstOrDefault();
     }
 
     partial void OnSelectedScannerChanged(ScannerDevice? value)
@@ -581,6 +648,7 @@ public sealed partial class MainViewModel : ObservableObject
                         foreach (var vm in addedCopy)
                         {
                             Pages.Remove(vm);
+                            _sessionStorage.RemoveMetadata(vm.Model);
                         }
                         SelectedPage = previousSelected is not null && Pages.Contains(previousSelected)
                             ? previousSelected
@@ -652,6 +720,7 @@ public sealed partial class MainViewModel : ObservableObject
                 () =>
                 {
                     Pages.Remove(vm);
+                    _sessionStorage.RemoveMetadata(vm.Model);
                     SelectedPage = previousSelected is not null && Pages.Contains(previousSelected)
                         ? previousSelected
                         : Pages.LastOrDefault();
@@ -902,6 +971,7 @@ public sealed partial class MainViewModel : ObservableObject
         var wasSelected = ReferenceEquals(page, SelectedPage);
         var previousSelected = SelectedPage;
         Pages.Remove(page);
+        _sessionStorage.RemoveMetadata(page.Model);
 
         if (Pages.Count == 0)
         {
@@ -933,6 +1003,7 @@ public sealed partial class MainViewModel : ObservableObject
                 {
                     var isSel = ReferenceEquals(page, SelectedPage);
                     Pages.RemoveAt(curIdx);
+                    _sessionStorage.RemoveMetadata(page.Model);
                     if (Pages.Count == 0)
                     {
                         SelectedPage = null;
@@ -1091,6 +1162,10 @@ public sealed partial class MainViewModel : ObservableObject
         var prevSelected = SelectedPage;
         Pages.Clear();
         SelectedPage = null;
+        foreach (var p in copy)
+        {
+            _sessionStorage.RemoveMetadata(p.Model);
+        }
 
         _undoRedoService.Push(new UndoAction(
             "Delete all pages",
@@ -1111,6 +1186,10 @@ public sealed partial class MainViewModel : ObservableObject
             {
                 Pages.Clear();
                 SelectedPage = null;
+                foreach (var p in copy)
+                {
+                    _sessionStorage.RemoveMetadata(p.Model);
+                }
             }));
 
         StatusMessage = "Deleted all pages from session. Press Ctrl+Z to undo.";

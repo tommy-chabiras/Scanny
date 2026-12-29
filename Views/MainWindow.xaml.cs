@@ -3,14 +3,23 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Threading;
 using BetterScan.ViewModels;
 
 namespace BetterScan.Views;
 
 public partial class MainWindow : Window
 {
+    private const int WmDeviceChange = 0x0219;
+    private const int DbtDevNodesChanged = 0x0007;
+    private const int DbtDeviceArrival = 0x8000;
+    private const int DbtDeviceRemoveComplete = 0x8004;
+
     private readonly MainViewModel _viewModel;
+    private readonly DispatcherTimer _deviceChangeDebounceTimer;
+    private HwndSource? _hwndSource;
     private Point? _pageDragStartPoint;
     private PageItemViewModel? _dragSourcePage;
     private int _dragOriginalIndex = -1;
@@ -27,6 +36,46 @@ public partial class MainWindow : Window
         InitializeComponent();
         _viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
         DataContext = _viewModel;
+
+        _deviceChangeDebounceTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(1200)
+        };
+        _deviceChangeDebounceTimer.Tick += (_, _) =>
+        {
+            _deviceChangeDebounceTimer.Stop();
+            _ = _viewModel.RefreshScannersSilentlyAsync();
+        };
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        var handle = new WindowInteropHelper(this).Handle;
+        _hwndSource = HwndSource.FromHwnd(handle);
+        _hwndSource?.AddHook(WndProc);
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _deviceChangeDebounceTimer.Stop();
+        _hwndSource?.RemoveHook(WndProc);
+        _hwndSource = null;
+        base.OnClosed(e);
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WmDeviceChange)
+        {
+            var eventType = wParam.ToInt32();
+            if (eventType is DbtDevNodesChanged or DbtDeviceArrival or DbtDeviceRemoveComplete)
+            {
+                _deviceChangeDebounceTimer.Stop();
+                _deviceChangeDebounceTimer.Start();
+            }
+        }
+        return IntPtr.Zero;
     }
 
     private void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)

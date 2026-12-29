@@ -1,5 +1,8 @@
 using System.IO;
+using System.Net;
+using System.Net.Sockets;
 using System.Runtime.InteropServices;
+using System.Text;
 using BetterScan.Models;
 
 namespace BetterScan.Hardware;
@@ -15,7 +18,7 @@ public sealed class WiaScannerService : IScannerService
     private const string WiaFormatPng = "{B96B3CAF-0728-11D3-9D7B-0000F81EF32E}";
 
     // WIA Device property IDs (Device.Properties)
-    private const int PropDocumentHandlingCapabilities = 3087;
+    private const int PropDocumentHandlingCapabilities = 3086;
     private const int PropDocumentHandlingSelect = 3088;
     private const int PropPages = 3096;
 
@@ -55,7 +58,66 @@ public sealed class WiaScannerService : IScannerService
         _imageConverter = imageConverter ?? throw new ArgumentNullException(nameof(imageConverter));
     }
 
-    public Task<IReadOnlyList<ScannerDevice>> GetAvailableScannersAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<ScannerDevice>> GetAvailableScannersAsync(CancellationToken cancellationToken = default)
+    {
+        var devices = await EnumerateWiaScannersAsync(cancellationToken).ConfigureAwait(false);
+        if (devices.Count > 0)
+        {
+            return devices;
+        }
+
+        // Send a lightweight WS-Discovery multicast probe to help wake sleeping WSD network scanners.
+        await SendWsDiscoveryProbeAsync(cancellationToken).ConfigureAwait(false);
+        await Task.Delay(900, cancellationToken).ConfigureAwait(false);
+
+        return await EnumerateWiaScannersAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task SendWsDiscoveryProbeAsync(CancellationToken cancellationToken)
+    {
+        const string multicastAddress = "239.255.255.250";
+        const int wsDiscoveryPort = 3702;
+
+        try
+        {
+            var messageId = $"urn:uuid:{Guid.NewGuid()}";
+            var probeXml =
+                $"""
+                <?xml version="1.0" encoding="utf-8"?>
+                <soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"
+                               xmlns:wsa="http://schemas.xmlsoap.org/ws/2004/08/addressing"
+                               xmlns:wsd="http://schemas.xmlsoap.org/ws/2005/04/discovery"
+                               xmlns:wsdp="http://schemas.xmlsoap.org/ws/2006/02/devprof"
+                               xmlns:wscn="http://schemas.microsoft.com/windows/2006/08/wdp/scan">
+                  <soap:Header>
+                    <wsa:To>urn:schemas-xmlsoap-org:ws:2005:04:discovery</wsa:To>
+                    <wsa:Action>http://schemas.xmlsoap.org/ws/2005/04/discovery/Probe</wsa:Action>
+                    <wsa:MessageID>{messageId}</wsa:MessageID>
+                  </soap:Header>
+                  <soap:Body>
+                    <wsd:Probe>
+                      <wsd:Types>wsdp:Device wscn:ScanDeviceType</wsd:Types>
+                    </wsd:Probe>
+                  </soap:Body>
+                </soap:Envelope>
+                """;
+
+            var payload = Encoding.UTF8.GetBytes(probeXml);
+            using var udpClient = new UdpClient(AddressFamily.InterNetwork);
+            var endpoint = new IPEndPoint(IPAddress.Parse(multicastAddress), wsDiscoveryPort);
+            await udpClient.SendAsync(payload, endpoint, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            // Non-fatal: network unavailable or multicast blocked.
+        }
+    }
+
+    private Task<IReadOnlyList<ScannerDevice>> EnumerateWiaScannersAsync(CancellationToken cancellationToken)
     {
         return RunOnStaThreadAsync<IReadOnlyList<ScannerDevice>>(() =>
         {
@@ -397,8 +459,12 @@ public sealed class WiaScannerService : IScannerService
                 _ => IntentColor
             };
             TrySetPropertyValue(itemPropsObj, PropCurrentIntent, intent);
-            TrySetPropertyValue(itemPropsObj, PropHorizontalResolution, settings.Dpi);
-            TrySetPropertyValue(itemPropsObj, PropVerticalResolution, settings.Dpi);
+            var supportedDpis = ReadSupportedDpis(itemPropsObj, PropHorizontalResolution);
+            var targetDpi = supportedDpis.Length > 0 && !supportedDpis.Contains(settings.Dpi)
+                ? supportedDpis.OrderBy(d => Math.Abs(d - settings.Dpi)).First()
+                : settings.Dpi;
+            TrySetPropertyValue(itemPropsObj, PropHorizontalResolution, targetDpi);
+            TrySetPropertyValue(itemPropsObj, PropVerticalResolution, targetDpi);
 
             var pageNumber = 0;
             while (true)

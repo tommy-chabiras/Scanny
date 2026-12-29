@@ -34,6 +34,8 @@ Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Suppressed unintended mouse-wheel option changes on closed `ComboBox` controls by registering a global `PreviewMouseWheel` class handler in `ScrollBubbling.RegisterGlobalHandlers()` (`Views/ScrollBubbling.cs`, `App.xaml.cs`) that forwards wheel events to the parent container when the dropdown is closed.
 - Enabled click-and-hold dragging from anywhere on Brightness/Contrast slider tracks via `SliderDragBehavior.EnableTrackDrag` (`Views/SliderDragBehavior.cs`, `Themes/Styles.xaml`).
 - Constrained `ModernComboBoxStyle` popup width to the input width (`MaxWidth="{TemplateBinding ActualWidth}"`) with disabled horizontal scrolling and ellipsis truncation on both the selection box and dropdown items (`Themes/Styles.xaml`).
+- Persisted page deletions, "Delete All", and undone scan/sample additions immediately by removing `.meta.json` sidecar files while preserving original PNGs for in-session Undo/Redo (`Services/SessionStorage.cs`, `ViewModels/MainViewModel.cs`), and pruned orphaned session files on startup and window close (`App.xaml.cs`).
+- Fixed real WIA/WSD scanner detection and arrival handling: corrected `PropDocumentHandlingCapabilities` from `3087` to `3086`, added a WS-Discovery multicast wake probe when initial WIA enumeration returns no devices, snapped requested scan DPI to the nearest supported resolution (`Hardware/WiaScannerService.cs`), added debounced `WM_DEVICECHANGE` auto-refresh (`Views/MainWindow.xaml.cs`), and auto-selected newly discovered real scanners over mock devices (`ViewModels/MainViewModel.cs`).
 
 ### Removed
 - `NON-DESTRUCTIVE` badge from the top utility header.

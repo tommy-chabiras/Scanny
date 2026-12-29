@@ -38,7 +38,7 @@ Views (XAML + minimal code-behind)
 | `IScannerService.cs` | Scanner device discovery, scan execution, and image import contract. |
 | `IRawImageConverter.cs` | Converts imported/scanned images into canonical unaltered PNGs. |
 | `CompositeScannerService.cs` | Combines detected WIA scanners with the mock scanner devices. |
-| `WiaScannerService.cs` | Windows Image Acquisition (WIA) device discovery and scanning. |
+| `WiaScannerService.cs` | Windows Image Acquisition (WIA) device discovery (with WS-Discovery wake probe for sleeping WSD scanners) and scanning with nearest-supported DPI snapping. |
 | `MockScannerService.cs` | Simulated scanner backed by user-selected image files. |
 | **ImageProcessing/** | |
 | `IImageProcessor.cs` | Pipeline interface (`LoadOriginal`, `RenderPreview`, `RenderThumbnail`, `RenderForExport`, `RenderFullResolution`, `GetImageDimensions`, `GenerateSampleScanAsync`). |
@@ -52,7 +52,7 @@ Views (XAML + minimal code-behind)
 | `ScannerDevice.cs` | Metadata for a WIA or mock scanner device. |
 | `ExportFormat.cs` | Supported export formats: `Pdf`, `Png`, `Jpeg`, `Tiff`, `Bmp`. |
 | **Services/** | |
-| `SessionStorage.cs` | Persists and restores scanned pages and sidecar `.meta.json` files. |
+| `SessionStorage.cs` | Persists and restores scanned pages and sidecar `.meta.json` files; removes sidecars on delete/clear/undo (keeping PNGs for in-session undo) and prunes orphaned files on load and exit. |
 | `PresetService.cs` | Loads built-in presets and persists/deletes custom presets. |
 | `PdfExportService.cs` | Single- and multi-page PDF export using `PdfSharpCore`. |
 | `ImageExportService.cs` | Single-page image export (PNG, JPEG, TIFF, BMP), multi-page LZW TIFF export, and batch PNG/JPEG folder export. |
@@ -63,7 +63,7 @@ Views (XAML + minimal code-behind)
 | `MainViewModel.cs` | Primary application state, scan/import, editing, reordering, presets, undo/redo, and export commands. |
 | `PageItemViewModel.cs` | Wrapper for a single page thumbnail, display name, adjustment badge, and metadata. |
 | **Views/** | |
-| `MainWindow.xaml` / `.cs` | 3-pane layout (left settings/presets, center preview + categorized toolbars, bottom thumbnail strip), keyboard shortcuts, drag-and-drop file import, live thumbnail drag-reorder, and export split-button menu. |
+| `MainWindow.xaml` / `.cs` | 3-pane layout (left settings/presets, center preview + categorized toolbars, bottom thumbnail strip), keyboard shortcuts, drag-and-drop file import, live thumbnail drag-reorder, `WM_DEVICECHANGE` scanner refresh hook, and export split-button menu. |
 | `PreviewViewport.xaml` / `.cs` | Cursor-anchored zoom/pan surface keeping the image and `CropOverlay` aligned 1:1. |
 | `CropOverlay.xaml` / `.cs` | Interactive drag-to-crop overlay with zoom-invariant edge/corner handles. |
 | `PageDragAdorner.cs` | Visual adorner rendered while dragging a thumbnail to reorder pages live. |
@@ -121,5 +121,5 @@ Applied in order on every preview, thumbnail, and export render:
 - **1:1 Crop coordinates**: `CropOverlay` sits inside `PreviewViewport` directly over the rendered image bounds so normalized `[0..1]` `CropRect` coordinates match pixels regardless of zoom or pan.
 - **Dark titlebar**: `ThemeService` calls Windows DWM attributes when switching themes so the native window chrome matches the app palette.
 - **Local storage paths**:
-  - Active session (PNGs + `.meta.json` sidecars): `%LOCALAPPDATA%\BetterScan\CurrentSession`
+  - Active session (PNGs + `.meta.json` sidecars): `%LOCALAPPDATA%\BetterScan\CurrentSession` (sidecars are deleted on page delete/clear/undo and orphaned PNGs are pruned on startup and window close).
   - Custom scan presets: `%LOCALAPPDATA%\BetterScan\presets.json`

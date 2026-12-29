@@ -41,6 +41,7 @@ public partial class App : Application
 
         var mainWindow = new MainWindow(viewModel);
         MainWindow = mainWindow;
+        mainWindow.Closed += (_, _) => viewModel.CleanupSessionOnExit();
         themeService.ApplyWindowTheme(mainWindow);
         mainWindow.Show();
 
